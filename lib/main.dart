@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 
@@ -12,7 +12,7 @@ Future<void> main() async {
   }
   await Supabase.initialize(
     url: url,
-    anonKey: key,
+    publishableKey: key,
     authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.pkce),
   );
   runApp(const TotemApp());
