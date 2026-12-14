@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -110,8 +112,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
   void dispose() {
     final current = channel;
     final startListener = gameStartChannel;
-    if (current != null) service.removeChannel(current);
-    if (startListener != null) service.removeChannel(startListener);
+    if (current != null) unawaited(service.removeChannel(current));
+    if (startListener != null) unawaited(service.removeChannel(startListener));
     super.dispose();
   }
 
