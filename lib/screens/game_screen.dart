@@ -31,6 +31,9 @@ class _GameScreenState extends State<GameScreen> {
   bool loading = true;
   bool sending = false;
   bool startingDuel = false;
+  bool revealing = false;
+  List<Map<String, dynamic>> visibleCards = [];
+  int remainingCards = 0;
   String? error;
   String status = 'Sincronizando partida…';
   bool _hasObservedGameState = false;
@@ -61,6 +64,9 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _loadGame() async {
     try {
       final next = await game.getGame(widget.gameId);
+      final cards = await game.getVisibleCards(widget.gameId);
+      final uid = currentUserId;
+      final remaining = uid == null ? 0 : await game.getRemainingCards(widget.gameId, uid);
       if (!mounted) return;
 
       final wasActive = duelActive;
@@ -110,7 +116,7 @@ class _GameScreenState extends State<GameScreen> {
     detector.start(_capture);
   }
 
-  Future<void> _startDuel() async {
+  Future<void> _revealCard() async {\n    if (revealing || duelActive || remainingCards <= 0) return;\n    setState(() { revealing = true; error = null; });\n    try {\n      await game.revealNextCard(widget.gameId);\n      await _loadGame();\n    } catch (e) {\n      if (mounted) setState(() => error = e.toString());\n    } finally {\n      if (mounted) setState(() => revealing = false);\n    }\n  }\n\n  Future<void> _startDuel() async {
     if (!widget.isHost || startingDuel || duelActive) return;
     setState(() {
       startingDuel = true;
@@ -246,24 +252,49 @@ class _GameScreenState extends State<GameScreen> {
                   ),
                 ],
                 const SizedBox(height: 28),
-                if (widget.isHost && !duelActive)
-                  FilledButton(
-                    onPressed: loading || startingDuel ? null : _startDuel,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(56),
-                      backgroundColor: const Color(0xFFB8F34A),
-                      foregroundColor: const Color(0xFF10131C),
+                Card(
+                  color: const Color(0xFF1A2030),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text('TUS CARTAS RESTANTES: $remainingCards',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: loading || revealing || duelActive || remainingCards == 0 ? null : _revealCard,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(56),
+                            backgroundColor: const Color(0xFFB8F34A),
+                            foregroundColor: const Color(0xFF10131C),
+                          ),
+                          child: revealing ? const CircularProgressIndicator() : const Text('REVELAR SIGUIENTE CARTA'),
+                        ),
+                      ],
                     ),
-                    child: startingDuel
-                        ? const CircularProgressIndicator()
-                        : Text(winner == null ? 'INICIAR DUELO' : 'SIGUIENTE DUELO'),
                   ),
-                if (!widget.isHost && !duelActive)
-                  const Text(
-                    'El anfitrión iniciará el siguiente duelo.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white54),
-                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text('CARTAS REVELADAS', textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
+                const SizedBox(height: 8),
+                ...visibleCards.map((card) {
+                  final data = Map<String, dynamic>.from(card['card_data'] as Map? ?? {});
+                  final symbolId = card['symbol_id']?.toString() ?? '';
+                  final owner = card['owner_user_id'] == currentUserId ? 'TÚ' : 'OTRO JUGADOR';
+                  final action = data['action_id']?.toString();
+                  return Card(
+                    color: const Color(0xFF242D40),
+                    child: ListTile(
+                      leading: const Icon(Icons.style, color: Color(0xFFB8F34A)),
+                      title: Text(action == null ? symbolId : 'ACCIÓN · $action',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text(owner),
+                    ),
+                  );
+                }),
                 if (duelActive)
                   OutlinedButton(
                     onPressed: sending ? null : _capture,
