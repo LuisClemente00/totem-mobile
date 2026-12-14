@@ -1,18 +1,13 @@
-import 'dart:math';
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import 'supabase_service.dart';
 
 class GameService {
-  GameService({Uuid? uuid, Random? random})
-      : _uuid = uuid ?? const Uuid(),
-        _random = random ?? Random();
+  GameService({Uuid? uuid}) : _uuid = uuid ?? const Uuid();
 
   final SupabaseClient _client = SupabaseService.client;
   final Uuid _uuid;
-  final Random _random;
 
   Future<void> beginDuel(String gameId, String symbolId) async {
     await _client.rpc('begin_duel', params: {
