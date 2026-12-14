@@ -45,7 +45,7 @@ class ShakeDetector {
   }
 
   void stop() {
-    _subscription?.cancel();
+    unawaited(_subscription?.cancel());
     _subscription = null;
   }
 
