@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import '../services/room_service.dart';
+import '../services/supabase_service.dart';
+import 'lobby_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final name = TextEditingController();
+  final code = TextEditingController();
+  final rooms = RoomService();
+  String mode = 'local';
+  bool loading = false;
+
+  @override
+  void initState() { super.initState(); _guest(); }
+  Future<void> _guest() async {
+    try { await SupabaseService.ensureGuestSession(); }
+    catch (e) { if (mounted) _message('No se pudo iniciar como invitado: $e'); }
+  }
+
+  void _message(String value) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+
+  Future<void> _create() async {
+    if (name.text.trim().isEmpty) { _message('Escribe tu nombre.'); return; }
+    setState(() => loading = true);
+    try {
+      final room = await rooms.createRoom(displayName: name.text, mode: mode);
+      if (!mounted) return;
+      Navigator.push(context, MaterialPageRoute(builder: (_) =>
+        LobbyScreen(roomId: room.id, roomCode: room.code, mode: mode)));
+    } catch (e) { _message('No se pudo crear la sala: $e'); }
+    finally { if (mounted) setState(() => loading = false); }
+  }
+
+  Future<void> _join() async {
+    if (name.text.trim().isEmpty || code.text.trim().length != 6) {
+      _message('Introduce tu nombre y un código de 6 caracteres.'); return;
+    }
+    setState(() => loading = true);
+    try {
+      final id = await rooms.joinRoom(code: code.text, displayName: name.text);
+      if (!mounted) return;
+      Navigator.push(context, MaterialPageRoute(builder: (_) =>
+        LobbyScreen(roomId: id, roomCode: code.text.toUpperCase(), mode: mode)));
+    } catch (e) { _message('No se pudo entrar: $e'); }
+    finally { if (mounted) setState(() => loading = false); }
+  }
+
+  @override
+  void dispose() { name.dispose(); code.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(child: Center(child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 520),
+      child: ListView(padding: const EdgeInsets.all(24), children: [
+        const SizedBox(height: 32),
+        const Text('TOTEM', textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 54, fontWeight: FontWeight.w900, letterSpacing: 7)),
+        const SizedBox(height: 8),
+        const Text('MIRA. REACCIONA. ATRAPA.', textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.white60, letterSpacing: 2)),
+        const SizedBox(height: 42),
+        const Text('¿Cómo te llamas?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        TextField(controller: name, maxLength: 24, decoration: const InputDecoration(hintText: 'Tu nombre de jugador', counterText: '')),
+        const SizedBox(height: 20),
+        const Text('Tipo de partida', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'local', label: Text('Presencial'), icon: Icon(Icons.groups)),
+            ButtonSegment(value: 'online', label: Text('Online'), icon: Icon(Icons.public)),
+          ],
+          selected: {mode}, onSelectionChanged: (v) => setState(() => mode = v.first)),
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: loading ? null : _create,
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56),
+            backgroundColor: const Color(0xFFB8F34A), foregroundColor: const Color(0xFF10131C)),
+          child: loading ? const CircularProgressIndicator() : const Text('CREAR PARTIDA')),
+        const SizedBox(height: 26),
+        const Center(child: Text('O ÚNETE A UNA SALA')),
+        const SizedBox(height: 14),
+        TextField(controller: code, maxLength: 6, textAlign: TextAlign.center,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(hintText: 'CÓDIGO', counterText: '')),
+        const SizedBox(height: 10),
+        OutlinedButton(onPressed: loading ? null : _join,
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+          child: const Text('ENTRAR EN PARTIDA')),
+        const SizedBox(height: 28),
+        const Text('De 2 a 8 jugadores · Sin registro · Cada jugador usa su móvil',
+          textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 12)),
+      ]),
+    ))),
+  );
+}
