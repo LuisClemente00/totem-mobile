@@ -59,6 +59,8 @@ class _GameScreenState extends State<GameScreen> {
   String? get symbol => gameState?['duel_symbol']?.toString();
   String? get winnerId => gameState?['winner_user_id']?.toString();
   String? get currentUserId => Supabase.instance.client.auth.currentUser?.id;
+  String? get currentPlayerId => (gameState?['state'] as Map?)?['current_player_id']?.toString();
+  bool get isMyTurn => currentPlayerId == currentUserId;
 
   Future<void> _loadGame() async {
     try {
@@ -100,7 +102,7 @@ class _GameScreenState extends State<GameScreen> {
               ? '¡HAS GANADO ESTE DUELO!'
               : 'Otro jugador ha atrapado el tótem.');
         } else {
-          setState(() => status = 'Esperando al anfitrión para iniciar el duelo.');
+          setState(() => status = isMyTurn ? '¡Tu turno! Revela la siguiente carta.' : 'Turno de otro jugador. Espera a que revele su carta.');
         }
       }
     } catch (e) {
@@ -118,7 +120,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> _revealCard() async {
-    if (revealing || duelActive || remainingCards <= 0) return;
+    if (revealing || duelActive || remainingCards <= 0 || !isMyTurn) return;
     setState(() {
       revealing = true;
       error = null;
@@ -265,13 +267,13 @@ class _GameScreenState extends State<GameScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
                         const SizedBox(height: 12),
                         FilledButton(
-                          onPressed: loading || revealing || duelActive || remainingCards == 0 ? null : _revealCard,
+                          onPressed: loading || revealing || duelActive || remainingCards == 0 || !isMyTurn ? null : _revealCard,
                           style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(56),
                             backgroundColor: const Color(0xFFB8F34A),
                             foregroundColor: const Color(0xFF10131C),
                           ),
-                          child: revealing ? const CircularProgressIndicator() : const Text('REVELAR SIGUIENTE CARTA'),
+                          child: revealing ? const CircularProgressIndicator() : Text(isMyTurn ? 'REVELAR SIGUIENTE CARTA' : 'ESPERANDO TU TURNO'),
                         ),
                       ],
                     ),
