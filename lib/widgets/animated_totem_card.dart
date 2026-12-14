@@ -5,64 +5,132 @@ import 'package:flutter/material.dart';
 import '../models/totem_card.dart';
 import 'totem_card_face.dart';
 
-/// Tap-to-flip preview used in the deck gallery.
-/// The game will later drive the same transition when a card is revealed.
+/// Card deal-in + 3D flip + optional match highlight.
 class AnimatedTotemCard extends StatefulWidget {
   const AnimatedTotemCard({
     super.key,
     required this.card,
+    this.highlighted = false,
+    this.startFaceDown = true,
   });
 
   final TotemCard card;
+  final bool highlighted;
+  final bool startFaceDown;
 
   @override
   State<AnimatedTotemCard> createState() => _AnimatedTotemCardState();
 }
 
 class _AnimatedTotemCardState extends State<AnimatedTotemCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
+    with TickerProviderStateMixin {
+  late final AnimationController _flip = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 520),
+    value: widget.startFaceDown ? 0 : 1,
+  );
+  late final AnimationController _deal = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
+  late final AnimationController _glow = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 760),
   );
 
-  bool get _showingBack => _controller.value < 0.5;
+  bool get _showingBack => _flip.value < 0.5;
 
-  void _flip() {
-    if (_controller.isAnimating) return;
-    if (_controller.value < 0.5) {
-      _controller.forward();
+  @override
+  void initState() {
+    super.initState();
+    _deal.forward();
+    if (widget.highlighted) _glow.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant AnimatedTotemCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.highlighted && !oldWidget.highlighted) {
+      _glow.repeat(reverse: true);
+    } else if (!widget.highlighted && oldWidget.highlighted) {
+      _glow.stop();
+      _glow.value = 0;
+    }
+  }
+
+  void _flipCard() {
+    if (_flip.isAnimating) return;
+    if (_flip.value < 0.5) {
+      _flip.forward();
     } else {
-      _controller.reverse();
+      _flip.reverse();
     }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _flip.dispose();
+    _deal.dispose();
+    _glow.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: _flip,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final showingBack = _showingBack;
-          final angle = showingBack
-              ? math.pi * _controller.value
-              : math.pi * (_controller.value - 1);
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: _deal, curve: Curves.easeOut),
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.16),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: _deal, curve: Curves.easeOutBack)),
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.88, end: 1).animate(
+            CurvedAnimation(parent: _deal, curve: Curves.easeOutBack),
+          ),
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_flip, _glow]),
+            builder: (context, _) {
+              final showingBack = _showingBack;
+              final angle = showingBack
+                  ? math.pi * _flip.value
+                  : math.pi * (_flip.value - 1);
+              final glow = widget.highlighted ? 8 + (_glow.value * 18) : 0.0;
 
-          return Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0015)
-              ..rotateY(angle),
-            child: showingBack ? const _TotemCardBack() : TotemCardFace(card: widget.card),
-          );
-        },
+              return GestureDetector(
+                onTap: _flipCard,
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: widget.highlighted
+                        ? [
+                            BoxShadow(
+                              color: const Color(0xFFB8F34A)
+                                  .withValues(alpha: 0.35 + _glow.value * 0.3),
+                              blurRadius: glow,
+                              spreadRadius: 2 + _glow.value * 2,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.identity()
+                      ..setEntry(3, 2, 0.0015)
+                      ..rotateY(angle),
+                    child: showingBack
+                        ? const _TotemCardBack()
+                        : Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.rotationY(math.pi),
+                            child: TotemCardFace(card: widget.card),
+                          ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }
