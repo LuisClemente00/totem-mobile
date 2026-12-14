@@ -82,6 +82,8 @@ class _GameScreenState extends State<GameScreen> {
       _hasObservedGameState = true;
       setState(() {
         gameState = next;
+        visibleCards = cards;
+        remainingCards = remaining;
         loading = false;
         error = null;
       });
@@ -116,19 +118,19 @@ class _GameScreenState extends State<GameScreen> {
     detector.start(_capture);
   }
 
-  Future<void> _revealCard() async {\n    if (revealing || duelActive || remainingCards <= 0) return;\n    setState(() { revealing = true; error = null; });\n    try {\n      await game.revealNextCard(widget.gameId);\n      await _loadGame();\n    } catch (e) {\n      if (mounted) setState(() => error = e.toString());\n    } finally {\n      if (mounted) setState(() => revealing = false);\n    }\n  }\n\n  Future<void> _startDuel() async {
-    if (!widget.isHost || startingDuel || duelActive) return;
+  Future<void> _revealCard() async {
+    if (revealing || duelActive || remainingCards <= 0) return;
     setState(() {
-      startingDuel = true;
+      revealing = true;
       error = null;
     });
     try {
-      await game.beginDuel(widget.gameId, game.nextSymbol);
+      await game.revealNextCard(widget.gameId);
       await _loadGame();
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
-      if (mounted) setState(() => startingDuel = false);
+      if (mounted) setState(() => revealing = false);
     }
   }
 
