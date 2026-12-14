@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/game_service.dart';
 import '../services/shake_detector.dart';
+import '../widgets/game_effects.dart';
 
 class GameScreen extends StatefulWidget {
   const GameScreen({
@@ -31,6 +33,7 @@ class _GameScreenState extends State<GameScreen> {
   bool startingDuel = false;
   String? error;
   String status = 'Sincronizando partida…';
+  bool _hasObservedGameState = false;
 
   static const symbolIcons = <String, IconData>{
     'comet': Icons.auto_awesome,
@@ -61,6 +64,16 @@ class _GameScreenState extends State<GameScreen> {
       if (!mounted) return;
 
       final wasActive = duelActive;
+      final wasWinner = winnerId;
+      final nextActive = next['active_duel'] == true;
+      final nextWinner = next['winner_user_id']?.toString();
+      if (_hasObservedGameState && !wasActive && nextActive) {
+        unawaited(HapticFeedback.mediumImpact());
+      }
+      if (_hasObservedGameState && wasWinner == null && nextWinner != null) {
+        unawaited(HapticFeedback.heavyImpact());
+      }
+      _hasObservedGameState = true;
       setState(() {
         gameState = next;
         loading = false;
@@ -173,29 +186,9 @@ class _GameScreenState extends State<GameScreen> {
                   style: const TextStyle(color: Colors.white60, letterSpacing: 3),
                 ),
                 const SizedBox(height: 28),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  width: 220,
-                  height: 220,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: duelActive
-                        ? const Color(0xFFB8F34A)
-                        : const Color(0xFF1A2030),
-                    border: Border.all(
-                      color: duelActive
-                          ? const Color(0xFFB8F34A)
-                          : Colors.white12,
-                      width: 3,
-                    ),
-                  ),
-                  child: Icon(
-                    duelActive ? icon : Icons.bolt,
-                    size: 112,
-                    color: duelActive
-                        ? const Color(0xFF10131C)
-                        : Colors.white38,
-                  ),
+                AnimatedDuelTotem(
+                  active: duelActive,
+                  icon: duelActive ? icon : Icons.bolt,
                 ),
                 const SizedBox(height: 28),
                 Text(
@@ -213,7 +206,33 @@ class _GameScreenState extends State<GameScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(status, textAlign: TextAlign.center),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.12),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  child: Text(
+                    status,
+                    key: ValueKey(status),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                if (winner != null) ...[
+                  const SizedBox(height: 18),
+                  GameOutcomeEffect(
+                    won: winner == currentUserId,
+                    message: winner == currentUserId
+                        ? '¡CAPTURA CONSEGUIDA!'
+                        : 'EL TÓTEM LO HA ATRAPADO OTRO JUGADOR',
+                  ),
+                ],
                 if (sending) ...[
                   const SizedBox(height: 16),
                   const LinearProgressIndicator(),
