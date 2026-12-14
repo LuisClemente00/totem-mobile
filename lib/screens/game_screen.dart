@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../services/game_service.dart';
 import '../services/shake_detector.dart';
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, required this.gameId});
+  const GameScreen({
+    super.key,
+    required this.gameId,
+    required this.isHost,
+  });
+
   final String gameId;
+  final bool isHost;
+
   @override
   State<GameScreen> createState() => _GameScreenState();
 }
@@ -12,51 +21,244 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   final detector = ShakeDetector();
   final game = GameService();
-  bool active = false, sending = false;
-  String status = 'Esperando a que comience el duelo';
 
-  void _activate(bool value) {
-    setState(() => active = value);
-    if (value) detector.start(_capture); else detector.stop();
+  RealtimeChannel? channel;
+  Map<String, dynamic>? gameState;
+  bool loading = true;
+  bool sending = false;
+  bool startingDuel = false;
+  String? error;
+  String status = 'Sincronizando partida…';
+
+  static const symbolIcons = <String, IconData>{
+    'comet': Icons.auto_awesome,
+    'crown': Icons.workspace_premium,
+    'moon': Icons.nightlight_round,
+    'flame': Icons.local_fire_department,
+    'leaf': Icons.eco,
+    'lightning': Icons.bolt,
+    'diamond': Icons.diamond,
+    'spiral': Icons.blur_circular,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadGame();
+    channel = game.watchGame(widget.gameId, _loadGame);
+  }
+
+  bool get duelActive => gameState?['active_duel'] == true;
+  String? get symbol => gameState?['duel_symbol']?.toString();
+  String? get winnerId => gameState?['winner_user_id']?.toString();
+  String? get currentUserId => Supabase.instance.client.auth.currentUser?.id;
+
+  Future<void> _loadGame() async {
+    try {
+      final next = await game.getGame(widget.gameId);
+      if (!mounted) return;
+
+      final wasActive = duelActive;
+      setState(() {
+        gameState = next;
+        loading = false;
+        error = null;
+      });
+
+      if (next['active_duel'] == true) {
+        if (!wasActive) _activateSensor();
+        if (mounted) {
+          setState(() => status = '¡Sacude el móvil cuando veas tu oportunidad!');
+        }
+      } else {
+        detector.stop();
+        if (next['winner_user_id'] != null) {
+          final won = next['winner_user_id'] == currentUserId;
+          setState(() => status = won
+              ? '¡HAS GANADO ESTE DUELO!'
+              : 'Otro jugador ha atrapado el tótem.');
+        } else {
+          setState(() => status = 'Esperando al anfitrión para iniciar el duelo.');
+        }
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        error = e.toString();
+        status = 'No se pudo sincronizar la partida.';
+      });
+    }
+  }
+
+  void _activateSensor() {
+    detector.start(_capture);
+  }
+
+  Future<void> _startDuel() async {
+    if (!widget.isHost || startingDuel || duelActive) return;
+    setState(() {
+      startingDuel = true;
+      error = null;
+    });
+    try {
+      await game.beginDuel(widget.gameId, game.nextSymbol);
+      await _loadGame();
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => startingDuel = false);
+    }
   }
 
   Future<void> _capture() async {
-    if (!active || sending) return;
-    setState(() { sending = true; status = 'Sacudida detectada. Enviando intento…'; });
+    if (!duelActive || sending || !mounted) return;
+    setState(() {
+      sending = true;
+      status = '¡Sacudida detectada! Comprobando quién ha llegado primero…';
+    });
     try {
       final result = await game.submitCapture(widget.gameId);
-      if (mounted) setState(() => status = 'Respuesta del servidor: ${result.toString()}');
-    } catch (e) { if (mounted) setState(() => status = 'Error al enviar: $e'); }
-    finally { if (mounted) setState(() => sending = false); }
+      if (!mounted) return;
+      if (result['accepted'] == true) {
+        setState(() => status = '¡Captura registrada! Eres el ganador.');
+      } else {
+        setState(() {
+          status = result['reason'] == 'no_active_duel'
+              ? 'El duelo ya ha terminado.'
+              : 'Intento no aceptado: ${result['reason'] ?? 'desconocido'}';
+        });
+      }
+      await _loadGame();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          status = 'No se pudo registrar la captura.';
+          error = e.toString();
+        });
+      }
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
   }
 
   @override
-  void dispose() { detector.dispose(); super.dispose(); }
+  void dispose() {
+    detector.dispose();
+    final current = channel;
+    if (current != null) Supabase.instance.client.removeChannel(current);
+    super.dispose();
+  }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('TOTEM · PARTIDA')),
-    body: Padding(padding: const EdgeInsets.all(24), child: Column(
-      mainAxisAlignment: MainAxisAlignment.center, children: [
-        const Text('RONDA 1', style: TextStyle(color: Colors.white60, letterSpacing: 3)),
-        const SizedBox(height: 30),
-        Container(width: 210, height: 210,
-          decoration: BoxDecoration(shape: BoxShape.circle,
-            color: active ? const Color(0xFFB8F34A) : const Color(0xFF1A2030)),
-          child: Icon(Icons.bolt, size: 100,
-            color: active ? const Color(0xFF10131C) : Colors.white38)),
-        const SizedBox(height: 30),
-        Text(active ? '¡ATRAPA EL TÓTEM!' : 'PREPÁRATE',
-          style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 12),
-        Text(status, textAlign: TextAlign.center),
-        const SizedBox(height: 26),
-        FilledButton(onPressed: sending ? null : () => _activate(!active),
-          child: Text(active ? 'DESACTIVAR PRUEBA DE SHAKE' : 'ACTIVAR PRUEBA DE SHAKE')),
-        const SizedBox(height: 14),
-        const Text('Control provisional para pruebas. El duelo automático y las reglas se implementarán después.',
-          textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.white54)),
-      ],
-    )),
-  );
+  Widget build(BuildContext context) {
+    final currentSymbol = symbol;
+    final winner = winnerId;
+    final icon = symbolIcons[currentSymbol] ?? Icons.bolt;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('TOTEM · PARTIDA')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                Text(
+                  'RONDA ${gameState?['round_number'] ?? 1}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white60, letterSpacing: 3),
+                ),
+                const SizedBox(height: 28),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: 220,
+                  height: 220,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: duelActive
+                        ? const Color(0xFFB8F34A)
+                        : const Color(0xFF1A2030),
+                    border: Border.all(
+                      color: duelActive
+                          ? const Color(0xFFB8F34A)
+                          : Colors.white12,
+                      width: 3,
+                    ),
+                  ),
+                  child: Icon(
+                    duelActive ? icon : Icons.bolt,
+                    size: 112,
+                    color: duelActive
+                        ? const Color(0xFF10131C)
+                        : Colors.white38,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  loading
+                      ? 'CARGANDO…'
+                      : duelActive
+                          ? '¡ATRAPA EL TÓTEM!'
+                          : winner != null
+                              ? 'DUELO TERMINADO'
+                              : 'PREPÁRATE',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 25,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(status, textAlign: TextAlign.center),
+                if (sending) ...[
+                  const SizedBox(height: 16),
+                  const LinearProgressIndicator(),
+                ],
+                if (error != null) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                  ),
+                ],
+                const SizedBox(height: 28),
+                if (widget.isHost && !duelActive)
+                  FilledButton(
+                    onPressed: loading || startingDuel ? null : _startDuel,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(56),
+                      backgroundColor: const Color(0xFFB8F34A),
+                      foregroundColor: const Color(0xFF10131C),
+                    ),
+                    child: startingDuel
+                        ? const CircularProgressIndicator()
+                        : Text(winner == null ? 'INICIAR DUELO' : 'SIGUIENTE DUELO'),
+                  ),
+                if (!widget.isHost && !duelActive)
+                  const Text(
+                    'El anfitrión iniciará el siguiente duelo.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white54),
+                  ),
+                if (duelActive)
+                  OutlinedButton(
+                    onPressed: sending ? null : _capture,
+                    child: const Text('PROBAR CAPTURA MANUALMENTE'),
+                  ),
+                const SizedBox(height: 18),
+                const Text(
+                  'El sensor solo se activa durante el duelo. La captura se valida en el servidor y gana el primer intento aceptado.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Colors.white54),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
