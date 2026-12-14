@@ -9,13 +9,6 @@ class GameService {
   final SupabaseClient _client = SupabaseService.client;
   final Uuid _uuid;
 
-  Future<void> beginDuel(String gameId, String symbolId) async {
-    await _client.rpc('begin_duel', params: {
-      'p_game_id': gameId,
-      'p_symbol_id': symbolId,
-    });
-  }
-
   Future<Map<String, dynamic>> getGame(String gameId) async {
     final row = await _client.from('games').select(
       'id, room_id, status, mode, round_number, active_duel, duel_symbol, winner_user_id, state',
