@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/totem_card.dart';
-import '../widgets/totem_card_face.dart';
+import '../widgets/animated_totem_card.dart';
 
 class DeckGalleryScreen extends StatefulWidget {
   const DeckGalleryScreen({super.key});
@@ -63,7 +63,7 @@ class _DeckGalleryScreenState extends State<DeckGalleryScreen> {
                 childAspectRatio: 0.72,
               ),
               itemCount: visible.length,
-              itemBuilder: (context, index) => TotemCardFace(card: visible[index]),
+              itemBuilder: (context, index) => AnimatedTotemCard(card: visible[index]),
             ),
           ),
         ],
