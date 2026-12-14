@@ -24,6 +24,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
   final service = RoomService();
   List<Map<String, dynamic>> players = [];
   RealtimeChannel? channel;
+  RealtimeChannel? gameStartChannel;
+  bool navigatingToGame = false;
   bool ready = false;
   bool starting = false;
   bool changingReady = false;
@@ -34,6 +36,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     super.initState();
     _refresh();
     channel = service.watchPlayers(widget.roomId, _refresh);
+    gameStartChannel = service.watchGameStart(widget.roomId, _onGameStarted);
   }
 
   Future<void> _refresh() async {
@@ -50,6 +53,21 @@ class _LobbyScreenState extends State<LobbyScreen> {
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     }
+  }
+
+  void _onGameStarted(String gameId) {
+    final uid = Supabase.instance.client.auth.currentUser?.id;
+    final host = players.any(
+      (player) => player['user_id'] == uid && player['is_host'] == true,
+    );
+    if (host || navigatingToGame || !mounted) return;
+    navigatingToGame = true;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => GameScreen(gameId: gameId, isHost: false),
+      ),
+    );
   }
 
   Future<void> _toggleReady() async {
@@ -73,7 +91,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
     });
     try {
       final gameId = await service.startGame(widget.roomId, widget.mode);
-      if (!mounted) return;
+      if (!mounted || navigatingToGame) return;
+      navigatingToGame = true;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -90,7 +109,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
   @override
   void dispose() {
     final current = channel;
+    final startListener = gameStartChannel;
     if (current != null) service.removeChannel(current);
+    if (startListener != null) service.removeChannel(startListener);
     super.dispose();
   }
 
