@@ -1,8 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../services/room_service.dart';
 import '../services/supabase_service.dart';
 import 'lobby_screen.dart';
+import 'deck_gallery_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -250,6 +251,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     minimumSize: const Size.fromHeight(54),
                   ),
                   child: const Text('ENTRAR EN PARTIDA'),
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const DeckGalleryScreen()),
+                  ),
+                  icon: const Icon(Icons.style),
+                  label: const Text('DESCUBRIR LA BARAJA'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                 ),
                 const SizedBox(height: 28),
                 const Text(
