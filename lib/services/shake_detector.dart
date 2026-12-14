@@ -1,28 +1,53 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:sensors_plus/sensors_plus.dart';
 
-/// Umbral provisional: calibrar con pruebas físicas en iOS y Android.
+/// Detector inicial basado en aceleración lineal (sin gravedad).
+/// El umbral debe calibrarse con pruebas reales en iPhone y Android.
 class ShakeDetector {
-  ShakeDetector({this.threshold = 19.0, this.cooldown = const Duration(milliseconds: 700)});
+  ShakeDetector({
+    this.threshold = 13.0,
+    this.cooldown = const Duration(milliseconds: 1100),
+  });
+
   final double threshold;
   final Duration cooldown;
-  StreamSubscription<AccelerometerEvent>? _subscription;
+
+  StreamSubscription<UserAccelerometerEvent>? _subscription;
   DateTime? _lastTrigger;
 
   void start(void Function() onShake) {
     stop();
-    _subscription = accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval).listen((e) {
-      final magnitude = math.sqrt(e.x * e.x + e.y * e.y + e.z * e.z);
-      if ((magnitude - 9.8).abs() < threshold) return;
-      final now = DateTime.now();
-      if (_lastTrigger == null || now.difference(_lastTrigger!) >= cooldown) {
+    _lastTrigger = null;
+
+    _subscription = userAccelerometerEventStream(
+      samplingPeriod: SensorInterval.gameInterval,
+    ).listen(
+      (event) {
+        final magnitude = math.sqrt(
+          event.x * event.x + event.y * event.y + event.z * event.z,
+        );
+
+        if (magnitude < threshold) return;
+
+        final now = DateTime.now();
+        final previous = _lastTrigger;
+        if (previous != null && now.difference(previous) < cooldown) return;
+
         _lastTrigger = now;
         onShake();
-      }
-    });
+      },
+      onError: (_) {
+        // Si el sensor no está disponible, la pantalla mantiene el control manual.
+      },
+    );
   }
 
-  void stop() { _subscription?.cancel(); _subscription = null; }
+  void stop() {
+    _subscription?.cancel();
+    _subscription = null;
+  }
+
   void dispose() => stop();
 }
