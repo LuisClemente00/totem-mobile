@@ -11,10 +11,11 @@ El repositorio contiene una primera versión funcional de la estructura de aplic
 - Lobby sincronizado en tiempo real.
 - Inicio de partida por parte del anfitrión.
 - Transición automática del resto de jugadores a la partida.
-- Inicio de duelos con símbolos originales de TOTEM.
-- Detección provisional de sacudidas con el acelerómetro.
+- Reparto servidor-autoritativo de una baraja de 72 cartas.
+- Turnos secuenciales validados por el servidor y sincronizados entre jugadores.
+- Duelos automáticos al revelar símbolos coincidentes.
+- Detección provisional de sacudidas con el acelerómetro durante los duelos.
 - Envío de intentos de captura al servidor, que decide el ganador.
-- Inicio del siguiente duelo por el anfitrión.
 
 **Todavía no es una versión final del juego.** Faltan las reglas completas, baraja y cartas, sistema de puntuación, penalizaciones, final de partida, pruebas físicas y publicación en tiendas.
 
@@ -71,8 +72,8 @@ Las cartas de acción iniciales son Pulso, Eclipse, Espejo, Vórtice, Amparo, Ec
 
 ## Próximos hitos
 
-1. Cerrar y documentar las reglas de juego originales.
-2. Implementar cartas, coincidencias, penalizaciones y puntuación en el servidor.
+1. Integrar y probar los ocho efectos de acción en el motor autoritativo.
+2. Completar penalizaciones, protección, puntuación y condición de victoria.
 3. Añadir reconexión y gestión de abandono de jugadores.
 4. Calibrar el detector de sacudidas en iPhone y Android.
 5. Ejecutar pruebas multijugador con dispositivos reales.
