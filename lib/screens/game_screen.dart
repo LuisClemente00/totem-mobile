@@ -30,7 +30,6 @@ class _GameScreenState extends State<GameScreen> {
   Map<String, dynamic>? gameState;
   bool loading = true;
   bool sending = false;
-  bool startingDuel = false;
   bool revealing = false;
   List<Map<String, dynamic>> visibleCards = [];
   int remainingCards = 0;
