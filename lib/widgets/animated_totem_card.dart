@@ -92,9 +92,10 @@ class _AnimatedTotemCardState extends State<AnimatedTotemCard>
             animation: Listenable.merge([_flip, _glow]),
             builder: (context, _) {
               final showingBack = _showingBack;
-              final angle = showingBack
-                  ? math.pi * _flip.value
-                  : math.pi * (_flip.value - 1);
+              // Rotate the whole card through a full half-turn. The front
+              // face is counter-rotated by PI below so its text and symbols
+              // finish upright rather than mirrored/backwards.
+              final angle = math.pi * _flip.value;
               final glow = widget.highlighted ? 8 + (_glow.value * 18) : 0.0;
 
               return GestureDetector(
