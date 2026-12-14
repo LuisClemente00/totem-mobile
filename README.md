@@ -3,28 +3,66 @@
 Juego social multijugador para iOS y Android, desarrollado con Flutter/Dart y Supabase.
 
 ## Estado actual
-Base inicial de aplicación: configuración Supabase, acceso anónimo, creación/unión a salas, lobby en tiempo real y prototipo de detección de sacudidas. Las reglas completas, baraja original, penalizaciones y resolución final de partidas siguen pendientes.
+
+El repositorio contiene una primera versión funcional de la estructura de aplicación y un prototipo del flujo multijugador:
+
+- Acceso como invitado mediante Supabase Auth.
+- Creación de salas con código y entrada de jugadores.
+- Lobby sincronizado en tiempo real.
+- Inicio de partida por parte del anfitrión.
+- Transición automática del resto de jugadores a la partida.
+- Inicio de duelos con símbolos originales de TOTEM.
+- Detección provisional de sacudidas con el acelerómetro.
+- Envío de intentos de captura al servidor, que decide el ganador.
+- Inicio del siguiente duelo por el anfitrión.
+
+**Todavía no es una versión final del juego.** Faltan las reglas completas, baraja y cartas, sistema de puntuación, penalizaciones, final de partida, pruebas físicas y publicación en tiendas.
 
 ## Requisitos
-- Flutter estable
-- Proyecto Supabase configurado
-- Auth > Providers > Anonymous sign-ins activado
 
-## Ejecutar
+- Flutter estable (Dart 3.3 o superior).
+- Proyecto Supabase configurado.
+- Auth > Providers > Anonymous sign-ins activado.
+
+## Ejecutar en local
+
+Primero genera los proyectos nativos:
+
 ```bash
 flutter create --platforms=ios,android .
 flutter pub get
+```
+
+Después ejecuta la app pasando la URL y la publishable key de Supabase:
+
+```bash
 flutter run --dart-define=SUPABASE_URL=https://cjhxibpncszxkvoinxae.supabase.co --dart-define=SUPABASE_ANON_KEY=TU_PUBLISHABLE_KEY
 ```
 
-Nunca incluyas una clave `service_role` en la aplicación. La publishable key sí puede utilizarse en el cliente móvil.
+No incluyas nunca una clave `service_role` o secret key en la aplicación móvil. La publishable key está diseñada para utilizarse en el cliente, junto con RLS.
 
 ## Tecnologías
-Flutter, Dart, Supabase Auth, PostgreSQL, Realtime y sensors_plus.
+
+- Flutter y Dart.
+- Supabase Auth (sesiones anónimas).
+- PostgreSQL y funciones RPC.
+- Supabase Realtime.
+- `sensors_plus` para el acelerómetro.
+- `uuid` para identificar de forma única cada intento de captura.
 
 ## Estructura
-- `lib/main.dart`: inicialización
-- `lib/screens/`: inicio, sala y partida
-- `lib/services/`: Supabase, salas, juego y acelerómetro
 
-El backend actual es una primera infraestructura. Antes de publicar se deben completar y probar las reglas de juego y la seguridad de todas las operaciones.
+- `lib/main.dart`: inicialización.
+- `lib/screens/`: inicio, sala y partida.
+- `lib/services/`: Supabase, salas, juego y acelerómetro.
+- `test/`: pruebas de widgets.
+- `.github/workflows/`: integración continua.
+
+## Próximos hitos
+
+1. Cerrar y documentar las reglas de juego originales.
+2. Implementar cartas, coincidencias, penalizaciones y puntuación en el servidor.
+3. Añadir reconexión y gestión de abandono de jugadores.
+4. Calibrar el detector de sacudidas en iPhone y Android.
+5. Ejecutar pruebas multijugador con dispositivos reales.
+6. Preparar iconos, sonidos, privacidad y publicación.
