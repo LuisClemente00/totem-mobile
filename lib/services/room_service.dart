@@ -27,27 +27,68 @@ class RoomService {
   }
 
   Future<void> setReady(String roomId, bool ready) async {
-    await _client.rpc('set_player_ready', params: {'p_room_id': roomId, 'p_ready': ready});
+    await _client.rpc('set_player_ready', params: {
+      'p_room_id': roomId,
+      'p_ready': ready,
+    });
   }
 
   Future<String> startGame(String roomId, String mode) async {
-    final result = await _client.rpc('start_game', params: {'p_room_id': roomId, 'p_mode': mode});
+    final result = await _client.rpc('start_game', params: {
+      'p_room_id': roomId,
+      'p_mode': mode,
+    });
     return result as String;
   }
 
   Future<List<Map<String, dynamic>>> getPlayers(String roomId) async {
-    final rows = await _client.from('room_players')
-      .select('user_id, display_name, seat, is_ready, is_host')
-      .eq('room_id', roomId).order('seat');
+    final rows = await _client
+        .from('room_players')
+        .select('user_id, display_name, seat, is_ready, is_host')
+        .eq('room_id', roomId)
+        .order('seat');
     return List<Map<String, dynamic>>.from(rows);
   }
 
-  RealtimeChannel watchPlayers(String roomId, void Function() onChange) =>
-    _client.channel('room:$roomId:players').onPostgresChanges(
-      event: PostgresChangeEvent.all, schema: 'public', table: 'room_players',
-      filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'room_id', value: roomId),
-      callback: (_) => onChange(),
-    ).subscribe();
+  RealtimeChannel watchPlayers(String roomId, void Function() onChange) {
+    return _client
+        .channel('room:$roomId:players')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'room_players',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'room_id',
+            value: roomId,
+          ),
+          callback: (_) => onChange(),
+        )
+        .subscribe();
+  }
+
+  RealtimeChannel watchGameStart(
+    String roomId,
+    void Function(String gameId) onStarted,
+  ) {
+    return _client
+        .channel('room:$roomId:game-start')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'games',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'room_id',
+            value: roomId,
+          ),
+          callback: (payload) {
+            final id = payload.newRecord['id']?.toString();
+            if (id != null && id.isNotEmpty) onStarted(id);
+          },
+        )
+        .subscribe();
+  }
 
   Future<void> removeChannel(RealtimeChannel channel) async {
     await _client.removeChannel(channel);
