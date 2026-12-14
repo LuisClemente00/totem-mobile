@@ -77,3 +77,16 @@ Las cartas de acción iniciales son Pulso, Eclipse, Espejo, Vórtice, Amparo, Ec
 4. Calibrar el detector de sacudidas en iPhone y Android.
 5. Ejecutar pruebas multijugador con dispositivos reales.
 6. Preparar iconos, sonidos, privacidad y publicación.
+
+## Animaciones y respuesta háptica
+
+La primera capa visual animada incluye:
+- Entrada de cartas con deslizamiento, escala y aparición gradual.
+- Giro 3D para revelar/ocultar cada carta.
+- Resplandor pulsante opcional para destacar coincidencias.
+- Tótem central con pulso, aura y anillo giratorio durante el duelo.
+- Transiciones de estado y efecto de victoria/resultado tras confirmación del servidor.
+- Respuesta háptica al inicio de duelo y al recibir un resultado confirmado.
+- Efecto reutilizable de desplazamiento de carta para futuras penalizaciones.
+
+Las animaciones de penalización y transferencia están preparadas como componentes visuales, pero no se disparan todavía: el backend actual aún no genera eventos de penalización ni transfiere cartas. Tampoco se ha añadido una cuenta atrás sincronizada; para que sea justa en partidas online debe programarse desde el servidor y no arrancar con relojes locales independientes.
