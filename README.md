@@ -58,6 +58,17 @@ No incluyas nunca una clave `service_role` o secret key en la aplicación móvil
 - `test/`: pruebas de widgets.
 - `.github/workflows/`: integración continua.
 
+## Primera baraja original
+
+La primera propuesta de TOTEM incluye 72 cartas:
+
+- 32 símbolos originales, con dos copias de cada uno (64 cartas).
+- 8 cartas de acción con efectos propios.
+- Variantes cosméticas de color y orientación; la coincidencia se calcula por el identificador del símbolo, no por el color.
+- Mazo mezclado y reproducible en pruebas mediante semilla.
+
+Las cartas de acción iniciales son Pulso, Eclipse, Espejo, Vórtice, Amparo, Eco, Revuelo y Comodín. Sus efectos están documentados en el catálogo Dart y requieren integración con las reglas autoritativas del servidor antes de considerarse reglas definitivas.
+
 ## Próximos hitos
 
 1. Cerrar y documentar las reglas de juego originales.
