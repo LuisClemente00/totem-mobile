@@ -29,7 +29,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(card.title.toUpperCase()), findsOneWidget);
-    expect(find.text('TOTEM'), findsNothing);
+    // The revealed card face also has a small 'TOTEM' header, so check
+    // for the back-only instruction instead of expecting 'TOTEM' to vanish.
+    expect(find.text('DESCUBRE EL SÍMBOLO'), findsNothing);
   });
 
   testWidgets('duel and confirmed outcome effects render', (tester) async {
