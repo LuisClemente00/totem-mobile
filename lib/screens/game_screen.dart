@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -146,7 +148,7 @@ class _GameScreenState extends State<GameScreen> {
   void dispose() {
     detector.dispose();
     final current = channel;
-    if (current != null) Supabase.instance.client.removeChannel(current);
+    if (current != null) unawaited(Supabase.instance.client.removeChannel(current));
     super.dispose();
   }
 
