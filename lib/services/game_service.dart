@@ -1,6 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import 'monotonic_clock.dart';
+
 import 'supabase_service.dart';
 
 class GameService {
@@ -48,26 +50,36 @@ class GameService {
   }
 
   Future<Map<String, dynamic>> syncCaptureClock() async {
-    final before = DateTime.now().toUtc();
-    final serverValue = await _client.rpc('capture_clock_sync');
-    final after = DateTime.now().toUtc();
-    final serverTime = DateTime.parse(serverValue.toString()).toUtc();
-    final midpoint = before.add(after.difference(before) ~/ 2);
+    // Use several NTP-style samples and keep the one with the lowest RTT.
+    var bestRttMicros = 1 << 60;
+    var bestOffsetMicros = 0;
+    for (var i = 0; i < 5; i++) {
+      final before = MonotonicClock.microseconds;
+      final serverValue = await _client.rpc('capture_clock_sync');
+      final after = MonotonicClock.microseconds;
+      final serverTime = DateTime.parse(serverValue.toString()).toUtc();
+      final serverMicros = serverTime.microsecondsSinceEpoch;
+      final rtt = after - before;
+      if (rtt < bestRttMicros) {
+        bestRttMicros = rtt;
+        bestOffsetMicros = serverMicros - ((before + after) ~/ 2);
+      }
+    }
     return {
-      'offset': serverTime.difference(midpoint),
-      'rttMs': after.difference(before).inMilliseconds,
+      'offsetMicros': bestOffsetMicros,
+      'rttMs': (bestRttMicros / 1000).round(),
     };
   }
 
   Future<Map<String, dynamic>> submitCapture(
     String gameId, {
-    required DateTime estimatedServerAt,
+    required int estimatedServerAtMicros,
     required int estimatedRttMs,
   }) async {
     final result = await _client.rpc('submit_capture_attempt', params: {
       'p_game_id': gameId,
       'p_client_attempt_id': _uuid.v4(),
-      'p_estimated_server_at': estimatedServerAt.toUtc().toIso8601String(),
+      'p_estimated_server_at': DateTime.fromMicrosecondsSinceEpoch(estimatedServerAtMicros, isUtc: true).toIso8601String(),
       'p_estimated_rtt_ms': estimatedRttMs,
     });
     if (result is List && result.isNotEmpty) {
