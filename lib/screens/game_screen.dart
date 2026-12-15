@@ -310,6 +310,27 @@ class _GameScreenState extends State<GameScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                const Text('CLASIFICACIÓN', textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
+                const SizedBox(height: 8),
+                ...standings.asMap().entries.map((entry) {
+                  final player = entry.value;
+                  final mine = player['user_id'] == currentUserId;
+                  return Card(
+                    color: mine ? const Color(0xFF29364A) : const Color(0xFF1A2030),
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: entry.key == 0 ? const Color(0xFFB8F34A) : null,
+                        foregroundColor: entry.key == 0 ? const Color(0xFF10131C) : null,
+                        child: Text('${entry.key + 1}'),
+                      ),
+                      title: Text('${player['display_name'] ?? 'Jugador'}${mine ? ' · TÚ' : ''}'),
+                      trailing: Text('${player['duel_wins']} victorias',
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  );
+                }),
+                const SizedBox(height: 16),
                 const Text('CARTAS REVELADAS', textAlign: TextAlign.center,
                   style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
                 const SizedBox(height: 8),
