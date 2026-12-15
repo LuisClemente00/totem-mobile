@@ -55,57 +55,114 @@ class _AnimatedDuelTotemState extends State<AnimatedDuelTotem>
     return AnimatedBuilder(
       animation: Listenable.merge([_pulse, _spin]),
       builder: (context, _) {
-        final scale = widget.active ? 1 + (_pulse.value * 0.075) : 1.0;
-        final glow = widget.active ? 12 + (_pulse.value * 24) : 0.0;
+        final scale = widget.active ? 1 + (_pulse.value * 0.045) : 1.0;
+        final glow = widget.active ? 14 + (_pulse.value * 22) : 0.0;
         return Transform.scale(
           scale: scale,
-          child: Container(
-            width: 220,
-            height: 220,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: widget.active ? const Color(0xFFB8F34A) : const Color(0xFF1A2030),
-              border: Border.all(
-                color: widget.active ? const Color(0xFFB8F34A) : Colors.white12,
-                width: 3,
-              ),
-              boxShadow: widget.active ? [
-                BoxShadow(
-                  color: const Color(0xFFB8F34A).withValues(alpha: 0.25 + _pulse.value * 0.25),
-                  blurRadius: glow,
-                  spreadRadius: 2 + _pulse.value * 5,
-                ),
-              ] : null,
-            ),
+          child: SizedBox(
+            width: 230,
+            height: 250,
             child: Stack(
               alignment: Alignment.center,
               children: [
+                Positioned(
+                  bottom: 12,
+                  child: Container(
+                    width: 164,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      color: Colors.black.withValues(alpha: 0.32),
+                      boxShadow: [
+                        BoxShadow(
+                          color: widget.active
+                              ? const Color(0xFFB8F34A).withValues(alpha: 0.35)
+                              : Colors.black26,
+                          blurRadius: widget.active ? glow : 12,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 25,
+                  child: Transform.rotate(
+                    angle: widget.active ? (_spin.value * 0.035) : 0,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _TotemSegment(
+                          width: 92,
+                          height: 62,
+                          color: const Color(0xFFD49A52),
+                          icon: Icons.visibility,
+                          active: widget.active,
+                        ),
+                        const SizedBox(height: 3),
+                        _TotemSegment(
+                          width: 112,
+                          height: 70,
+                          color: const Color(0xFFB8733E),
+                          icon: widget.icon,
+                          active: widget.active,
+                        ),
+                        const SizedBox(height: 3),
+                        _TotemSegment(
+                          width: 100,
+                          height: 58,
+                          color: const Color(0xFF8F5737),
+                          icon: Icons.bolt,
+                          active: widget.active,
+                        ),
+                        Container(
+                          width: 124,
+                          height: 15,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF5C382A),
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(color: const Color(0xFFE0B16E), width: 2),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 if (widget.active)
-                  Transform.rotate(
-                    angle: _spin.value * 6.28318,
-                    child: Container(
-                      width: 190,
-                      height: 190,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFF10131C).withValues(alpha: 0.3),
-                          width: 2,
+                  Positioned(
+                    top: 4,
+                    child: Transform.rotate(
+                      angle: _spin.value * 6.28318,
+                      child: Container(
+                        width: 210,
+                        height: 210,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFB8F34A).withValues(alpha: 0.45),
+                            width: 2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFB8F34A).withValues(alpha: 0.13 + _pulse.value * 0.12),
+                              blurRadius: glow,
+                              spreadRadius: 3,
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  transitionBuilder: (child, animation) => ScaleTransition(
-                    scale: animation,
-                    child: FadeTransition(opacity: animation, child: child),
-                  ),
-                  child: Icon(
-                    widget.icon,
-                    key: ValueKey(widget.active.toString() + widget.icon.codePoint.toString()),
-                    size: 112,
-                    color: widget.active ? const Color(0xFF10131C) : Colors.white38,
+                Positioned(
+                  bottom: 0,
+                  child: Text(
+                    widget.active ? '¡A POR EL TÓTEM!' : 'TÓTEM',
+                    style: TextStyle(
+                      color: widget.active ? const Color(0xFFB8F34A) : Colors.white54,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 3,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ],
@@ -116,6 +173,71 @@ class _AnimatedDuelTotemState extends State<AnimatedDuelTotem>
     );
   }
 }
+
+class _TotemSegment extends StatelessWidget {
+  const _TotemSegment({
+    required this.width,
+    required this.height,
+    required this.color,
+    required this.icon,
+    required this.active,
+  });
+
+  final double width;
+  final double height;
+  final Color color;
+  final IconData icon;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [color.withValues(alpha: 0.92), color, color.withValues(alpha: 0.72)],
+        ),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(
+          color: active ? const Color(0xFFB8F34A) : const Color(0xFFE4B77D),
+          width: active ? 2.5 : 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            left: 10,
+            right: 10,
+            top: 8,
+            child: Container(height: 2, color: Colors.white.withValues(alpha: 0.2)),
+          ),
+          Icon(icon, size: height * 0.58, color: const Color(0xFFFFE6B8)),
+          Positioned(
+            bottom: 7,
+            child: Row(
+              children: [
+                Container(width: 5, height: 5, decoration: const BoxDecoration(color: Color(0xFFFFD18B), shape: BoxShape.circle)),
+                const SizedBox(width: 9),
+                Container(width: 5, height: 5, decoration: const BoxDecoration(color: Color(0xFFFFD18B), shape: BoxShape.circle)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}}
 
 /// Server-confirmed outcome banner with a short impact/celebration entrance.
 class GameOutcomeEffect extends StatefulWidget {
