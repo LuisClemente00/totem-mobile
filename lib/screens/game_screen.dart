@@ -365,16 +365,32 @@ class _GameScreenState extends State<GameScreen> {
                     ),
                   );
                 }),
-                if (duelActive)
-                  OutlinedButton(
-                    onPressed: sending ? null : () => _capture(MonotonicClock.microseconds),
-                    child: const Text('PROBAR CAPTURA MANUALMENTE'),
-                  ),
                 const SizedBox(height: 18),
-                const Text(
-                  'El sensor solo se activa durante el duelo. El servidor recoge los intentos durante una ventana breve y compara sus tiempos sincronizados.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Colors.white54),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A2030),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: duelActive
+                        ? const Color(0xFFB8F34A).withValues(alpha: 0.65)
+                        : Colors.white12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.vibration,
+                        color: duelActive ? const Color(0xFFB8F34A) : Colors.white54,
+                        size: 25),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          duelActive
+                              ? '¡Sacude el móvil con un movimiento rápido para intentar agarrar el tótem!'
+                              : 'Cuando aparezca un duelo, agita el móvil para intentar agarrar el tótem. No hay que pulsar ningún botón.',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
