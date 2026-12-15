@@ -59,7 +59,8 @@ class GameService {
 
   Future<int> getRemainingCards(String gameId, String userId) async {
     final rows = await _client.from('game_cards').select('id')
-      .eq('game_id', gameId).eq('owner_user_id', userId).eq('is_consumed', false);
+      .eq('game_id', gameId).eq('owner_user_id', userId)
+      .eq('is_consumed', false).eq('is_face_up', false);
     return rows.length;
   }
 
