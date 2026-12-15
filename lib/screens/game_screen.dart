@@ -59,6 +59,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   bool get duelActive => gameState?['active_duel'] == true;
+  bool get gameFinished => gameState?['status'] == 'finished';
   String? get symbol => gameState?['duel_symbol']?.toString();
   String? get winnerId => gameState?['winner_user_id']?.toString();
   String? get currentUserId => Supabase.instance.client.auth.currentUser?.id;
@@ -133,7 +134,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> _revealCard() async {
-    if (revealing || duelActive || remainingCards <= 0 || !isMyTurn) return;
+    if (revealing || duelActive || gameFinished || remainingCards <= 0 || !isMyTurn) return;
     setState(() {
       revealing = true;
       error = null;
@@ -235,7 +236,9 @@ class _GameScreenState extends State<GameScreen> {
                       ? 'CARGANDO…'
                       : duelActive
                           ? '¡ATRAPA EL TÓTEM!'
-                          : winner != null
+                          : gameFinished
+                              ? 'PARTIDA TERMINADA'
+                              : winner != null
                               ? 'DUELO TERMINADO'
                               : 'PREPÁRATE',
                   textAlign: TextAlign.center,
@@ -263,7 +266,13 @@ class _GameScreenState extends State<GameScreen> {
                     textAlign: TextAlign.center,
                   ),
                 ),
-                if (winner != null) ...[
+                if (gameFinished) ...[
+                  const SizedBox(height: 18),
+                  GameOutcomeEffect(
+                    won: winner == currentUserId,
+                    message: winner == currentUserId ? '¡HAS GANADO TOTEM!' : 'PARTIDA TERMINADA',
+                  ),
+                ] else if (winner != null) ...[
                   const SizedBox(height: 18),
                   GameOutcomeEffect(
                     won: winner == currentUserId,
@@ -292,12 +301,12 @@ class _GameScreenState extends State<GameScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('TUS CARTAS RESTANTES: $remainingCards',
+                        Text(gameFinished ? 'PARTIDA FINALIZADA' : 'TUS CARTAS RESTANTES: $remainingCards',
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
                         const SizedBox(height: 12),
                         FilledButton(
-                          onPressed: loading || revealing || duelActive || remainingCards == 0 || !isMyTurn ? null : _revealCard,
+                          onPressed: loading || revealing || duelActive || gameFinished || remainingCards == 0 || !isMyTurn ? null : _revealCard,
                           style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(56),
                             backgroundColor: const Color(0xFFB8F34A),
