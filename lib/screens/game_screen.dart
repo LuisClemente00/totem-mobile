@@ -92,7 +92,7 @@ class _GameScreenState extends State<GameScreen> {
       });
 
       if (next['active_duel'] == true) {
-        if (!wasActive) _activateSensor();
+        if (!wasActive) unawaited(_activateSensor());
         if (mounted) {
           setState(() => status = '¡Sacude el móvil cuando veas tu oportunidad!');
         }
@@ -128,7 +128,7 @@ class _GameScreenState extends State<GameScreen> {
       _estimatedRttMs = 0;
     }
     if (!mounted || !duelActive) return;
-    detector.start((detectedAt) => _capture(detectedAt));
+    detector.start((detectedAt) => unawaited(_capture(detectedAt)));
   }
 
   Future<void> _revealCard() async {
