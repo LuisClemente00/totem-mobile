@@ -32,6 +32,17 @@ begin
       is_face_up=false, revealed_at=null
   from pile where gc.id=pile.id;
   get diagnostics v_count = row_count;
+
+  -- If a non-participant grabs during a duel, the pile is taken and that duel ends.
+  if v_game.active_duel then
+    update public.games
+    set active_duel=false,
+        duel_symbol=null,
+        state=state || jsonb_build_object('eligible_user_ids','[]'::jsonb)
+    where id=p_game_id;
+    delete from public.capture_attempts where game_id=p_game_id;
+  end if;
+
   insert into public.game_events(game_id,room_id,actor_user_id,event_type,payload,server_received_at)
   values(p_game_id,v_game.room_id,v_uid,'false_grab_penalty',
     jsonb_build_object('penalty','collect_face_up_pile','cards_collected',v_count,
