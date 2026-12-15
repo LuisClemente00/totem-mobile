@@ -30,6 +30,33 @@ class GameService {
     return List<Map<String, dynamic>>.from(rows);
   }
 
+  Future<List<Map<String, dynamic>>> getStandings(String gameId) async {
+    final gameRow = await _client.from('games').select('room_id').eq('id', gameId).single();
+    final roomId = gameRow['room_id'].toString();
+    final players = await _client.from('room_players')
+        .select('user_id, display_name, seat')
+        .eq('room_id', roomId)
+        .order('seat');
+    final events = await _client.from('game_events')
+        .select('actor_user_id')
+        .eq('game_id', gameId)
+        .eq('event_type', 'capture_resolved');
+    final wins = <String, int>{};
+    for (final event in events) {
+      final id = event['actor_user_id']?.toString();
+      if (id != null) wins[id] = (wins[id] ?? 0) + 1;
+    }
+    final result = List<Map<String, dynamic>>.from(players);
+    for (final player in result) {
+      player['duel_wins'] = wins[player['user_id']?.toString()] ?? 0;
+    }
+    result.sort((a, b) {
+      final byWins = (b['duel_wins'] as int).compareTo(a['duel_wins'] as int);
+      return byWins != 0 ? byWins : (a['seat'] as int).compareTo(b['seat'] as int);
+    });
+    return result;
+  }
+
   Future<int> getRemainingCards(String gameId, String userId) async {
     final rows = await _client.from('game_cards').select('id')
       .eq('game_id', gameId).eq('owner_user_id', userId).eq('is_face_up', false);
