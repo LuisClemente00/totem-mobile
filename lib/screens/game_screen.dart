@@ -32,7 +32,7 @@ class _GameScreenState extends State<GameScreen> {
   bool loading = true;
   bool sending = false;
   bool revealing = false;
-  List<Map<String, dynamic>> visibleCards = [];
+  List<Map<String, dynamic>> visibleCards = [];\n  List<Map<String, dynamic>> standings = [];
   int remainingCards = 0;
   String? error;
   String status = 'Sincronizando partida…';
@@ -68,7 +68,7 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _loadGame() async {
     try {
       final next = await game.getGame(widget.gameId);
-      final cards = await game.getVisibleCards(widget.gameId);
+      final cards = await game.getVisibleCards(widget.gameId);\n      final scores = await game.getStandings(widget.gameId);
       final uid = currentUserId;
       final remaining = uid == null ? 0 : await game.getRemainingCards(widget.gameId, uid);
       if (!mounted) return;
@@ -86,7 +86,7 @@ class _GameScreenState extends State<GameScreen> {
       _hasObservedGameState = true;
       setState(() {
         gameState = next;
-        visibleCards = cards;
+        visibleCards = cards;\n        standings = scores;
         remainingCards = remaining;
         loading = false;
         error = null;
