@@ -237,7 +237,7 @@ class _TotemSegment extends StatelessWidget {
       ),
     );
   }
-}}
+}
 
 /// Server-confirmed outcome banner with a short impact/celebration entrance.
 class GameOutcomeEffect extends StatefulWidget {
