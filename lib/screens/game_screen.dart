@@ -38,6 +38,8 @@ class _GameScreenState extends State<GameScreen> {
   String? error;
   String status = 'Sincronizando partida…';
   bool _hasObservedGameState = false;
+  bool _sensorStarted = false;
+  bool _totemFalling = false;
   int _serverClockOffsetMicros = 0;
   int _estimatedRttMs = 0;
 
@@ -100,13 +102,11 @@ class _GameScreenState extends State<GameScreen> {
         detector.stop();
         final won = nextWinner == currentUserId;
         if (mounted) setState(() => status = won ? '¡HAS GANADO TOTEM!' : 'La partida ha terminado.');
-      } else if (next['active_duel'] == true) {
-        if (!wasActive) unawaited(_activateSensor());
-        if (mounted) {
+      } else {
+        if (!_sensorStarted) unawaited(_activateSensor());
+        if (next['active_duel'] == true && mounted) {
           setState(() => status = '¡Sacude el móvil cuando veas tu oportunidad!');
         }
-      } else {
-        detector.stop();
         if (next['winner_user_id'] != null) {
           final won = next['winner_user_id'] == currentUserId;
           setState(() => status = won
@@ -136,7 +136,8 @@ class _GameScreenState extends State<GameScreen> {
       _serverClockOffsetMicros = 0;
       _estimatedRttMs = 0;
     }
-    if (!mounted || !duelActive) return;
+    if (!mounted || gameFinished || _sensorStarted) return;
+    _sensorStarted = true;
     detector.start((detectedAtMicros) => unawaited(_capture(detectedAtMicros)));
   }
 
@@ -157,45 +158,63 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> _capture(int detectedAtMicros) async {
-    if (!duelActive || sending || !mounted) return;
+    if (sending || !mounted || gameFinished) return;
+    final state = gameState?['state'] as Map? ?? {};
+    final eligible = (state['eligible_user_ids'] as List? ?? const [])
+        .map((id) => id.toString()).contains(currentUserId);
     setState(() {
       sending = true;
-      status = '¡Sacudida detectada! Comprobando quién ha llegado primero…';
+      status = '¡Movimiento detectado!';
     });
     try {
-      final result = await game.submitCapture(
-        widget.gameId,
-        estimatedServerAtMicros: detectedAtMicros + _serverClockOffsetMicros,
-        estimatedRttMs: _estimatedRttMs,
-      );
-      if (!mounted) return;
-      if (result['accepted'] == true) {
-        setState(() => status = '¡Sacudida detectada! Esperando el cierre de la carrera…');
-        await Future<void>.delayed(const Duration(milliseconds: 700));
-        var resolution = await game.resolveCapture(widget.gameId);
-        if (resolution['reason'] == 'collection_window_open') {
-          await Future<void>.delayed(const Duration(milliseconds: 250));
-          resolution = await game.resolveCapture(widget.gameId);
-        }
-        if (resolution['resolved'] == true) {
-          setState(() => status = resolution['winner_user_id'] == currentUserId
-              ? '¡Captura conseguida!'
-              : 'Otro jugador ha llegado antes.');
+      if (!duelActive || !eligible) {
+        final penalty = await game.submitFalseGrab(widget.gameId);
+        if (!mounted) return;
+        if (penalty['accepted'] == true) {
+          final count = penalty['cards_collected'] ?? 0;
+          setState(() {
+            _totemFalling = true;
+            status = count == 0
+                ? '¡Has agarrado el tótem antes de tiempo! No había cartas en el montón.'
+                : '¡FALLO! El tótem cae y recoges $count cartas del montón.';
+          });
+          unawaited(HapticFeedback.heavyImpact());
+          await Future<void>.delayed(const Duration(milliseconds: 950));
+          if (mounted) setState(() => _totemFalling = false);
         } else {
-          setState(() => status = 'Intento registrado. Esperando la resolución del servidor…');
+          setState(() => status = 'Agarre no válido: ${penalty['reason'] ?? 'inténtalo de nuevo'}');
         }
       } else {
-        setState(() {
-          status = result['reason'] == 'no_active_duel'
-              ? 'El duelo ya ha terminado.'
-              : 'Intento no aceptado: ${result['reason'] ?? 'desconocido'}';
-        });
+        final result = await game.submitCapture(
+          widget.gameId,
+          estimatedServerAtMicros: detectedAtMicros + _serverClockOffsetMicros,
+          estimatedRttMs: _estimatedRttMs,
+        );
+        if (!mounted) return;
+        if (result['accepted'] == true) {
+          setState(() => status = '¡Sacudida detectada! Comprobando quién llega primero…');
+          await Future<void>.delayed(const Duration(milliseconds: 700));
+          var resolution = await game.resolveCapture(widget.gameId);
+          if (resolution['reason'] == 'collection_window_open') {
+            await Future<void>.delayed(const Duration(milliseconds: 250));
+            resolution = await game.resolveCapture(widget.gameId);
+          }
+          if (resolution['resolved'] == true) {
+            setState(() => status = resolution['winner_user_id'] == currentUserId
+                ? '¡Captura conseguida!'
+                : 'Otro jugador ha llegado antes.');
+          } else {
+            setState(() => status = 'Intento registrado. Esperando al servidor…');
+          }
+        } else {
+          setState(() => status = 'Intento no aceptado: ${result['reason'] ?? 'desconocido'}');
+        }
       }
       await _loadGame();
     } catch (e) {
       if (mounted) {
         setState(() {
-          status = 'No se pudo registrar la captura.';
+          status = 'No se pudo procesar el movimiento.';
           error = e.toString();
         });
       }
@@ -235,6 +254,7 @@ class _GameScreenState extends State<GameScreen> {
                 const SizedBox(height: 28),
                 AnimatedDuelTotem(
                   active: duelActive,
+                  falling: _totemFalling,
                   icon: duelActive ? icon : Icons.bolt,
                 ),
                 const SizedBox(height: 28),
