@@ -47,15 +47,40 @@ class GameService {
       .subscribe();
   }
 
-  Future<Map<String, dynamic>> submitCapture(String gameId) async {
+  Future<Map<String, dynamic>> syncCaptureClock() async {
+    final before = DateTime.now().toUtc();
+    final serverValue = await _client.rpc('capture_clock_sync');
+    final after = DateTime.now().toUtc();
+    final serverTime = DateTime.parse(serverValue.toString()).toUtc();
+    final midpoint = before.add(after.difference(before) ~/ 2);
+    return {
+      'offset': serverTime.difference(midpoint),
+      'rttMs': after.difference(before).inMilliseconds,
+    };
+  }
+
+  Future<Map<String, dynamic>> submitCapture(
+    String gameId, {
+    required DateTime estimatedServerAt,
+    required int estimatedRttMs,
+  }) async {
     final result = await _client.rpc('submit_capture_attempt', params: {
       'p_game_id': gameId,
       'p_client_attempt_id': _uuid.v4(),
+      'p_estimated_server_at': estimatedServerAt.toUtc().toIso8601String(),
+      'p_estimated_rtt_ms': estimatedRttMs,
     });
     if (result is List && result.isNotEmpty) {
       return Map<String, dynamic>.from(result.first as Map);
     }
     if (result is Map) return Map<String, dynamic>.from(result);
     throw const FormatException('Respuesta inesperada al capturar el tótem.');
+  }
+
+  Future<Map<String, dynamic>> resolveCapture(String gameId) async {
+    final result = await _client.rpc('resolve_capture_attempts', params: {'p_game_id': gameId});
+    if (result is List && result.isNotEmpty) return Map<String, dynamic>.from(result.first as Map);
+    if (result is Map) return Map<String, dynamic>.from(result);
+    throw const FormatException('Respuesta inesperada al resolver el duelo.');
   }
 }
