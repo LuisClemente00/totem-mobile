@@ -17,7 +17,7 @@ class ShakeDetector {
   StreamSubscription<UserAccelerometerEvent>? _subscription;
   DateTime? _lastTrigger;
 
-  void start(void Function() onShake) {
+  void start(void Function(DateTime detectedAt) onShake) {
     stop();
     _lastTrigger = null;
 
@@ -36,7 +36,7 @@ class ShakeDetector {
         if (previous != null && now.difference(previous) < cooldown) return;
 
         _lastTrigger = now;
-        onShake();
+        onShake(now.toUtc());
       },
       onError: (_) {
         // Si el sensor no está disponible, la pantalla mantiene el control manual.
