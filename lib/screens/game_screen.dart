@@ -36,6 +36,8 @@ class _GameScreenState extends State<GameScreen> {
   String? error;
   String status = 'Sincronizando partida…';
   bool _hasObservedGameState = false;
+  Duration _serverClockOffset = Duration.zero;
+  int _estimatedRttMs = 0;
 
   static const symbolIcons = <String, IconData>{
     'comet': Icons.auto_awesome,
@@ -115,8 +117,18 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
-  void _activateSensor() {
-    detector.start(_capture);
+  Future<void> _activateSensor() async {
+    try {
+      final sync = await game.syncCaptureClock();
+      _serverClockOffset = sync['offset'] as Duration;
+      _estimatedRttMs = sync['rttMs'] as int;
+    } catch (_) {
+      // Fallback if sync fails; the server still validates timing plausibility.
+      _serverClockOffset = Duration.zero;
+      _estimatedRttMs = 0;
+    }
+    if (!mounted || !duelActive) return;
+    detector.start((detectedAt) => _capture(detectedAt));
   }
 
   Future<void> _revealCard() async {
@@ -135,17 +147,34 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
-  Future<void> _capture() async {
+  Future<void> _capture(DateTime detectedAt) async {
     if (!duelActive || sending || !mounted) return;
     setState(() {
       sending = true;
       status = '¡Sacudida detectada! Comprobando quién ha llegado primero…';
     });
     try {
-      final result = await game.submitCapture(widget.gameId);
+      final result = await game.submitCapture(
+        widget.gameId,
+        estimatedServerAt: detectedAt.add(_serverClockOffset),
+        estimatedRttMs: _estimatedRttMs,
+      );
       if (!mounted) return;
       if (result['accepted'] == true) {
-        setState(() => status = '¡Captura registrada! Eres el ganador.');
+        setState(() => status = '¡Sacudida detectada! Esperando el cierre de la carrera…');
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        var resolution = await game.resolveCapture(widget.gameId);
+        if (resolution['reason'] == 'collection_window_open') {
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          resolution = await game.resolveCapture(widget.gameId);
+        }
+        if (resolution['resolved'] == true) {
+          setState(() => status = resolution['winner_user_id'] == currentUserId
+              ? '¡Captura conseguida!'
+              : 'Otro jugador ha llegado antes.');
+        } else {
+          setState(() => status = 'Intento registrado. Esperando la resolución del servidor…');
+        }
       } else {
         setState(() {
           status = result['reason'] == 'no_active_duel'
@@ -300,12 +329,12 @@ class _GameScreenState extends State<GameScreen> {
                 }),
                 if (duelActive)
                   OutlinedButton(
-                    onPressed: sending ? null : _capture,
+                    onPressed: sending ? null : () => _capture(DateTime.now().toUtc()),
                     child: const Text('PROBAR CAPTURA MANUALMENTE'),
                   ),
                 const SizedBox(height: 18),
                 const Text(
-                  'El sensor solo se activa durante el duelo. La captura se valida en el servidor y gana el primer intento aceptado.',
+                  'El sensor solo se activa durante el duelo. El servidor recoge los intentos durante una ventana breve y compara sus tiempos sincronizados.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: Colors.white54),
                 ),
