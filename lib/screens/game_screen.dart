@@ -32,7 +32,8 @@ class _GameScreenState extends State<GameScreen> {
   bool loading = true;
   bool sending = false;
   bool revealing = false;
-  List<Map<String, dynamic>> visibleCards = [];\n  List<Map<String, dynamic>> standings = [];
+  List<Map<String, dynamic>> visibleCards = [];
+  List<Map<String, dynamic>> standings = [];
   int remainingCards = 0;
   String? error;
   String status = 'Sincronizando partida…';
@@ -69,7 +70,8 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _loadGame() async {
     try {
       final next = await game.getGame(widget.gameId);
-      final cards = await game.getVisibleCards(widget.gameId);\n      final scores = await game.getStandings(widget.gameId);
+      final cards = await game.getVisibleCards(widget.gameId);
+      final scores = await game.getStandings(widget.gameId);
       final uid = currentUserId;
       final remaining = uid == null ? 0 : await game.getRemainingCards(widget.gameId, uid);
       if (!mounted) return;
@@ -87,13 +89,18 @@ class _GameScreenState extends State<GameScreen> {
       _hasObservedGameState = true;
       setState(() {
         gameState = next;
-        visibleCards = cards;\n        standings = scores;
+        visibleCards = cards;
+        standings = scores;
         remainingCards = remaining;
         loading = false;
         error = null;
       });
 
-      if (next['active_duel'] == true) {
+      if (next['status'] == 'finished') {
+        detector.stop();
+        final won = nextWinner == currentUserId;
+        if (mounted) setState(() => status = won ? '¡HAS GANADO TOTEM!' : 'La partida ha terminado.');
+      } else if (next['active_duel'] == true) {
         if (!wasActive) unawaited(_activateSensor());
         if (mounted) {
           setState(() => status = '¡Sacude el móvil cuando veas tu oportunidad!');
