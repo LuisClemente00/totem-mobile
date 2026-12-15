@@ -12,7 +12,7 @@ El repositorio contiene una primera versión funcional de la estructura de aplic
 - Inicio de partida por parte del anfitrión.
 - Transición automática del resto de jugadores a la partida.
 - Reparto servidor-autoritativo de una baraja de 72 cartas.
-- Turnos secuenciales validados por el servidor y sincronizados entre jugadores.
+- Turnos secuenciales validados por el servidor y sincronizados entre jugadores.\n- Avance de turnos compatible con el sentido de juego almacenado en el servidor.\n- Contador de rondas actualizado al completar cada vuelta de jugadores.\n- Clasificación en directo basada en duelos ganados por cada jugador.
 - Duelos automáticos al revelar símbolos coincidentes.
 - Detección provisional de sacudidas con el acelerómetro durante los duelos.
 - Envío de intentos de captura al servidor, que decide el ganador.
@@ -72,7 +72,7 @@ Las cartas de acción iniciales son Pulso, Eclipse, Espejo, Vórtice, Amparo, Ec
 
 ## Próximos hitos
 
-1. Integrar y probar los ocho efectos de acción en el motor autoritativo.
+1. Definir y activar los ocho efectos de acción en el motor autoritativo (sus cartas ya están en el mazo, pero aún no aplican efectos).
 2. Completar penalizaciones, protección, puntuación y condición de victoria.
 3. Añadir reconexión y gestión de abandono de jugadores.
 4. Calibrar el detector de sacudidas en iPhone y Android.
