@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 /// Pulsing, rotating energy ring used while a duel is live.
 class AnimatedDuelTotem extends StatefulWidget {
-  const AnimatedDuelTotem({super.key, required this.active, required this.icon});
+  const AnimatedDuelTotem({super.key, required this.active, required this.icon, this.falling = false});
   final bool active;
   final IconData icon;
+  final bool falling;
 
   @override
   State<AnimatedDuelTotem> createState() => _AnimatedDuelTotemState();
@@ -59,7 +60,19 @@ class _AnimatedDuelTotemState extends State<AnimatedDuelTotem>
         final glow = widget.active ? 14 + (_pulse.value * 22) : 0.0;
         return Transform.scale(
           scale: scale,
-          child: SizedBox(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: widget.falling ? 1 : 0),
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeInBack,
+            builder: (context, fall, child) => Transform.translate(
+              offset: Offset(76 * fall, 54 * fall),
+              child: Transform.rotate(
+                angle: 1.28 * fall,
+                alignment: Alignment.bottomCenter,
+                child: child,
+              ),
+            ),
+            child: SizedBox(
             width: 230,
             height: 250,
             child: Stack(
@@ -166,6 +179,7 @@ class _AnimatedDuelTotemState extends State<AnimatedDuelTotem>
                   ),
                 ),
               ],
+            ),
             ),
           ),
         );
