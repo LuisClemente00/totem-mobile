@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/game_service.dart';
+import '../services/monotonic_clock.dart';
 import '../services/shake_detector.dart';
 import '../widgets/game_effects.dart';
 
@@ -36,7 +37,7 @@ class _GameScreenState extends State<GameScreen> {
   String? error;
   String status = 'Sincronizando partida…';
   bool _hasObservedGameState = false;
-  Duration _serverClockOffset = Duration.zero;
+  int _serverClockOffsetMicros = 0;
   int _estimatedRttMs = 0;
 
   static const symbolIcons = <String, IconData>{
@@ -120,15 +121,15 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _activateSensor() async {
     try {
       final sync = await game.syncCaptureClock();
-      _serverClockOffset = sync['offset'] as Duration;
+      _serverClockOffsetMicros = sync['offsetMicros'] as int;
       _estimatedRttMs = sync['rttMs'] as int;
     } catch (_) {
       // Fallback if sync fails; the server still validates timing plausibility.
-      _serverClockOffset = Duration.zero;
+      _serverClockOffsetMicros = 0;
       _estimatedRttMs = 0;
     }
     if (!mounted || !duelActive) return;
-    detector.start((detectedAt) => unawaited(_capture(detectedAt)));
+    detector.start((detectedAtMicros) => unawaited(_capture(detectedAtMicros)));
   }
 
   Future<void> _revealCard() async {
@@ -147,7 +148,7 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
-  Future<void> _capture(DateTime detectedAt) async {
+  Future<void> _capture(int detectedAtMicros) async {
     if (!duelActive || sending || !mounted) return;
     setState(() {
       sending = true;
@@ -156,7 +157,7 @@ class _GameScreenState extends State<GameScreen> {
     try {
       final result = await game.submitCapture(
         widget.gameId,
-        estimatedServerAt: detectedAt.add(_serverClockOffset),
+        estimatedServerAtMicros: detectedAtMicros + _serverClockOffsetMicros,
         estimatedRttMs: _estimatedRttMs,
       );
       if (!mounted) return;
@@ -329,7 +330,7 @@ class _GameScreenState extends State<GameScreen> {
                 }),
                 if (duelActive)
                   OutlinedButton(
-                    onPressed: sending ? null : () => _capture(DateTime.now().toUtc()),
+                    onPressed: sending ? null : () => _capture(MonotonicClock.microseconds),
                     child: const Text('PROBAR CAPTURA MANUALMENTE'),
                   ),
                 const SizedBox(height: 18),
