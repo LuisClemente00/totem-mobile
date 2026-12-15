@@ -117,6 +117,12 @@ class GameService {
     throw const FormatException('Respuesta inesperada al capturar el tótem.');
   }
 
+  Future<Map<String, dynamic>> submitFalseGrab(String gameId) async {
+    final result = await _client.rpc('submit_false_grab', params: {'p_game_id': gameId});
+    if (result is Map) return Map<String, dynamic>.from(result);
+    throw const FormatException('Respuesta inesperada al resolver el agarre fallido.');
+  }
+
   Future<Map<String, dynamic>> resolveCapture(String gameId) async {
     final result = await _client.rpc('resolve_capture_attempts', params: {'p_game_id': gameId});
     if (result is List && result.isNotEmpty) return Map<String, dynamic>.from(result.first as Map);
