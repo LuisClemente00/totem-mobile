@@ -3,8 +3,9 @@ import 'dart:math' as math;
 
 import 'package:sensors_plus/sensors_plus.dart';
 
-/// Detector inicial basado en aceleración lineal (sin gravedad).
-/// El umbral debe calibrarse con pruebas reales en iPhone y Android.
+import 'monotonic_clock.dart';
+
+/// Detects sharp movement using linear acceleration.
 class ShakeDetector {
   ShakeDetector({
     this.threshold = 13.0,
@@ -15,33 +16,28 @@ class ShakeDetector {
   final Duration cooldown;
 
   StreamSubscription<UserAccelerometerEvent>? _subscription;
-  DateTime? _lastTrigger;
+  int? _lastTriggerMicros;
 
-  void start(void Function(DateTime detectedAt) onShake) {
+  void start(void Function(int detectedAtMicros) onShake) {
     stop();
-    _lastTrigger = null;
+    _lastTriggerMicros = null;
 
     _subscription = userAccelerometerEventStream(
       samplingPeriod: SensorInterval.gameInterval,
-    ).listen(
-      (event) {
-        final magnitude = math.sqrt(
-          event.x * event.x + event.y * event.y + event.z * event.z,
-        );
+    ).listen((event) {
+      final magnitude = math.sqrt(
+        event.x * event.x + event.y * event.y + event.z * event.z,
+      );
+      if (magnitude < threshold) return;
 
-        if (magnitude < threshold) return;
+      final now = MonotonicClock.microseconds;
+      final previous = _lastTriggerMicros;
+      if (previous != null &&
+          now - previous < cooldown.inMicroseconds) return;
 
-        final now = DateTime.now();
-        final previous = _lastTrigger;
-        if (previous != null && now.difference(previous) < cooldown) return;
-
-        _lastTrigger = now;
-        onShake(now.toUtc());
-      },
-      onError: (_) {
-        // Si el sensor no está disponible, la pantalla mantiene el control manual.
-      },
-    );
+      _lastTriggerMicros = now;
+      onShake(now);
+    }, onError: (_) {});
   }
 
   void stop() {
