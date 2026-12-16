@@ -94,6 +94,20 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  String _actionName(String action) {
+    const names = <String, String>{
+      'pulse': 'Pulso',
+      'eclipse': 'Eclipse',
+      'mirror': 'Espejo',
+      'vortex': 'Vórtice',
+      'shield': 'Escudo',
+      'echo': 'Eco',
+      'shuffle': 'Barajada',
+      'wild': 'Comodín',
+    };
+    return names[action] ?? action;
+  }
+
   String _symbolName(String symbolId) {
     const names = <String, String>{
       'comet': 'Cometa',
@@ -458,7 +472,7 @@ class _GameScreenState extends State<GameScreen> {
                     child: ListTile(
                       leading: const Icon(Icons.style, color: Color(0xFFB8F34A)),
                       title: Text(
-                        action == null ? _symbolName(symbolId) : 'ACCIÓN · ${action.toUpperCase()}',
+                        action == null ? _symbolName(symbolId) : 'ACCIÓN · ${_actionName(action)}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(action == null
