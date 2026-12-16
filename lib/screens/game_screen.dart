@@ -40,6 +40,7 @@ class _GameScreenState extends State<GameScreen> {
   bool _hasObservedGameState = false;
   bool _sensorStarted = false;
   bool _totemFalling = false;
+  String? _lastPenaltyAt;
   int _serverClockOffsetMicros = 0;
   int _estimatedRttMs = 0;
 
@@ -82,6 +83,10 @@ class _GameScreenState extends State<GameScreen> {
       final wasWinner = winnerId;
       final nextActive = next['active_duel'] == true;
       final nextWinner = next['winner_user_id']?.toString();
+      final nextState = next['state'] as Map? ?? {};
+      final penaltyAt = nextState['last_penalty_at']?.toString();
+      final newPenalty = _lastPenaltyAt != null && penaltyAt != null && penaltyAt != _lastPenaltyAt;
+      if (penaltyAt != null) _lastPenaltyAt = penaltyAt;
       if (_hasObservedGameState && !wasActive && nextActive) {
         unawaited(HapticFeedback.mediumImpact());
       }
@@ -98,13 +103,29 @@ class _GameScreenState extends State<GameScreen> {
         error = null;
       });
 
-      if (next['status'] == 'finished') {
+      if (newPenalty) {
+        final penaltyUser = nextState['last_penalty_user_id']?.toString();
+        final count = nextState['last_penalty_cards'] ?? 0;
+        final mine = penaltyUser == currentUserId;
+        setState(() {
+          _totemFalling = true;
+          status = mine
+              ? '¡FALLO! El tótem cae y recoges $count cartas del montón.'
+              : '¡Agarre en falso! Otro jugador recoge $count cartas del montón.';
+        });
+        unawaited(HapticFeedback.heavyImpact());
+        Future<void>.delayed(const Duration(milliseconds: 1100)).then((_) {
+          if (mounted) setState(() => _totemFalling = false);
+        });
+      } else if (next['status'] == 'finished') {
         detector.stop();
         final won = nextWinner == currentUserId;
         if (mounted) setState(() => status = won ? '¡HAS GANADO TOTEM!' : 'La partida ha terminado.');
       } else {
         if (!_sensorStarted) unawaited(_activateSensor());
-        if (next['active_duel'] == true && mounted) {
+        if (newPenalty) {
+          // Keep the shared penalty announcement visible instead of replacing it with turn text.
+        } else if (next['active_duel'] == true && mounted) {
           setState(() => status = '¡Sacude el móvil cuando veas tu oportunidad!');
         }
         if (next['winner_user_id'] != null) {
