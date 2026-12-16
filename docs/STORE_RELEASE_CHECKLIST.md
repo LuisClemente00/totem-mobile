@@ -10,6 +10,8 @@ Este documento separa lo que ya está preparado de lo que necesita decisiones de
 - [x] Sala, lobby y partida con estado remoto.
 - [x] Heartbeat de presencia para distinguir jugadores conectados y desconectados.
 - [x] Recuperación del estado de partida al volver a primer plano.
+- [x] Recuperación de anfitrión en salas de espera cuando el anfitrión lleva más de 60 segundos desconectado y hay otro jugador activo.
+- [x] Restauración de permisos de anfitrión al recuperar una sesión existente.
 - [x] Música y efectos originales generados localmente.
 - [ ] Generar los proyectos nativos iOS y Android (`flutter create --platforms=ios,android .`).
 - [ ] Definir identificadores definitivos de paquete Android y bundle ID iOS.
