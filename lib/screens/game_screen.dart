@@ -90,6 +90,8 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
+    _musicOn = audio.musicEnabled;
+    _effectsOn = audio.effectsEnabled;
     unawaited(audio.startMusic());
     _loadGame();
     channel = game.watchGame(widget.gameId, _loadGame);
@@ -305,7 +307,6 @@ class _GameScreenState extends State<GameScreen> {
                 : '¡FALLO! El tótem cae y recoges $count cartas del montón.';
           });
           unawaited(HapticFeedback.heavyImpact());
-          unawaited(audio.play('penalty'));
           await Future<void>.delayed(const Duration(milliseconds: 950));
           if (mounted) setState(() => _totemFalling = false);
         } else {
@@ -330,7 +331,6 @@ class _GameScreenState extends State<GameScreen> {
             setState(() => status = resolution['winner_user_id'] == currentUserId
                 ? '¡Captura conseguida!'
                 : 'Otro jugador ha llegado antes.');
-            unawaited(audio.play(resolution['winner_user_id'] == currentUserId ? 'win' : 'capture'));
           } else {
             setState(() => status = 'Intento registrado. Esperando al servidor…');
           }
