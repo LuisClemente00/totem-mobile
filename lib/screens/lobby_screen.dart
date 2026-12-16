@@ -100,6 +100,19 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
         if (mine.isNotEmpty) ready = mine.first['is_ready'] == true;
         error = null;
       });
+      // A stale host can be replaced only by an active member while the room
+      // is still in the lobby. The database serializes competing claims.
+      try {
+        await service.touchPresence(widget.roomId);
+        final hostChanged = await service.claimHostIfStale(widget.roomId);
+        if (hostChanged) {
+          final refreshedPlayers = await service.getPlayers(widget.roomId);
+          if (mounted) setState(() => players = refreshedPlayers);
+        }
+      } catch (_) {
+        // Presence recovery must not prevent the lobby from remaining usable.
+      }
+
       final activeGameId = await service.getActiveGameForRoom(widget.roomId);
       if (activeGameId != null) _openGame(activeGameId);
     } catch (e) {
