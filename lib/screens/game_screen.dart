@@ -180,6 +180,7 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _capture(int detectedAtMicros) async {
     if (sending || !mounted || gameFinished) return;
+    String? postRefreshStatus;
     final state = gameState?['state'] as Map? ?? {};
     final eligible = (state['eligible_user_ids'] as List? ?? const [])
         .map((id) => id.toString()).contains(currentUserId);
@@ -191,7 +192,11 @@ class _GameScreenState extends State<GameScreen> {
       if (!duelActive || !eligible) {
         final penalty = await game.submitFalseGrab(widget.gameId);
         if (!mounted) return;
-        if (penalty['accepted'] == true) {
+        if (penalty['accepted'] == true && penalty['penalty'] == 'shield_blocked') {
+          postRefreshStatus = '¡ESCUDO ACTIVADO! Has evitado la penalización.';
+          setState(() => status = postRefreshStatus!);
+          unawaited(HapticFeedback.mediumImpact());
+        } else if (penalty['accepted'] == true) {
           final count = penalty['cards_collected'] ?? 0;
           setState(() {
             _totemFalling = true;
@@ -232,6 +237,9 @@ class _GameScreenState extends State<GameScreen> {
         }
       }
       await _loadGame();
+      if (postRefreshStatus != null && mounted) {
+        setState(() => status = postRefreshStatus!);
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
