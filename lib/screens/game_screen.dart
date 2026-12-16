@@ -70,6 +70,43 @@ class _GameScreenState extends State<GameScreen> {
   String? get currentPlayerId => (gameState?['state'] as Map?)?['current_player_id']?.toString();
   bool get isMyTurn => currentPlayerId == currentUserId;
 
+  String _actionDescription(String action) {
+    switch (action) {
+      case 'pulse':
+        return 'Salta el turno del siguiente jugador.';
+      case 'eclipse':
+        return 'Invierte el sentido de los turnos.';
+      case 'mirror':
+        return 'Repite el último efecto sencillo; si no hay ninguno, te protege.';
+      case 'vortex':
+        return 'Mezcla el orden de los turnos y juegas primero.';
+      case 'shield':
+        return 'Te protege del próximo castigo.';
+      case 'echo':
+        return 'Vuelves a jugar inmediatamente.';
+      case 'shuffle':
+        return 'Mezcla las cartas que aún quedan boca abajo.';
+      case 'wild':
+        return 'Inicia un duelo con el símbolo revelado más recientemente.';
+      default:
+        return 'Efecto especial.';
+    }
+  }
+
+  String _symbolName(String symbolId) {
+    const names = <String, String>{
+      'comet': 'Cometa',
+      'crown': 'Corona',
+      'moon': 'Luna',
+      'flame': 'Llama',
+      'leaf': 'Hoja',
+      'lightning': 'Rayo',
+      'diamond': 'Diamante',
+      'spiral': 'Espiral',
+    };
+    return names[symbolId] ?? symbolId;
+  }
+
   Future<void> _loadGame() async {
     try {
       final next = await game.getGame(widget.gameId);
@@ -415,9 +452,13 @@ class _GameScreenState extends State<GameScreen> {
                     color: const Color(0xFF242D40),
                     child: ListTile(
                       leading: const Icon(Icons.style, color: Color(0xFFB8F34A)),
-                      title: Text(action == null ? symbolId : 'ACCIÓN · $action',
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text(owner),
+                      title: Text(
+                        action == null ? _symbolName(symbolId) : 'ACCIÓN · ${action.toUpperCase()}',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(action == null
+                          ? owner
+                          : '${_actionDescription(action)}  ·  $owner'),
                     ),
                   );
                 }),
