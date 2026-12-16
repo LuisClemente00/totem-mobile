@@ -9,7 +9,7 @@ declare
     from public.game_cards where game_id=p_game_id and is_face_up
       and symbol_id=v_match and owner_user_id is not null
       and coalesce(card_data->>'kind','symbol')='symbol';
-    if cardinality(coalesce(v_eligible,'{}'::uuid[]))>=2 then$old$;
+    if cardinality(coalesce(v_eligible,'{}'::uuid[]))>=2 then$ne$;
   new_eligible text := $new$    select array_agg(distinct owner_user_id) into v_eligible
     from public.game_cards where game_id=p_game_id and is_face_up
       and symbol_id=v_match and owner_user_id is not null
