@@ -106,7 +106,7 @@ class _AnimatedTotemCardState extends State<AnimatedTotemCard>
                     boxShadow: widget.highlighted
                         ? [
                             BoxShadow(
-                              color: const Color(0xFFB8F34A)
+                              color: const Color(0xFFFF8A2A)
                                   .withValues(alpha: 0.35 + _glow.value * 0.3),
                               blurRadius: glow,
                               spreadRadius: 2 + _glow.value * 2,
@@ -146,9 +146,9 @@ class _TotemCardBack extends StatelessWidget {
       aspectRatio: 0.72,
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF171D2B),
+          color: const Color(0xFF10182B),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFB8F34A), width: 3),
+          border: Border.all(color: const Color(0xFFFF8A2A), width: 3),
           boxShadow: const [
             BoxShadow(
               color: Color(0x55000000),
@@ -167,7 +167,7 @@ class _TotemCardBack extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.bolt, color: Color(0xFFB8F34A), size: 54),
+                Icon(Icons.bolt, color: Color(0xFFFF8A2A), size: 54),
                 SizedBox(height: 10),
                 Text(
                   'TOTEM',
