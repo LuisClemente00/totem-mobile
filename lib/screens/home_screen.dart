@@ -71,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final game = session['game'];
     if (game is Map && game['id'] != null) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => GameScreen(
-        gameId: game['id'].toString(), isHost: false)));
+        gameId: game['id'].toString(), isHost: session['is_host'] == true)));
       return;
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) => LobbyScreen(
