@@ -99,7 +99,7 @@ class _AnimatedDuelTotemState extends State<AnimatedDuelTotem>
                       boxShadow: [
                         BoxShadow(
                           color: widget.active
-                              ? const Color(0xFFB8F34A).withValues(alpha: 0.35)
+                              ? const Color(0xFFFF8A2A).withValues(alpha: 0.35)
                               : Colors.black26,
                           blurRadius: widget.active ? glow : 12,
                           spreadRadius: 2,
@@ -162,12 +162,12 @@ class _AnimatedDuelTotemState extends State<AnimatedDuelTotem>
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: const Color(0xFFB8F34A).withValues(alpha: 0.45),
+                            color: const Color(0xFFFF8A2A).withValues(alpha: 0.45),
                             width: 2,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFB8F34A).withValues(alpha: 0.13 + _pulse.value * 0.12),
+                              color: const Color(0xFFFF8A2A).withValues(alpha: 0.13 + _pulse.value * 0.12),
                               blurRadius: glow,
                               spreadRadius: 3,
                             ),
@@ -181,7 +181,7 @@ class _AnimatedDuelTotemState extends State<AnimatedDuelTotem>
                   child: Text(
                     widget.active ? '¡A POR EL TÓTEM!' : 'TÓTEM',
                     style: TextStyle(
-                      color: widget.active ? const Color(0xFFB8F34A) : Colors.white54,
+                      color: widget.active ? const Color(0xFFFF8A2A) : Colors.white54,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 3,
                       fontSize: 12,
@@ -228,7 +228,7 @@ class _TotemSegment extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(13),
         border: Border.all(
-          color: active ? const Color(0xFFB8F34A) : const Color(0xFFE4B77D),
+          color: active ? const Color(0xFFFF8A2A) : const Color(0xFFE4B77D),
           width: active ? 2.5 : 1.5,
         ),
         boxShadow: [
@@ -289,7 +289,7 @@ class _GameOutcomeEffectState extends State<GameOutcomeEffect>
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.won ? const Color(0xFFB8F34A) : const Color(0xFFFF7895);
+    final color = widget.won ? const Color(0xFFFF8A2A) : const Color(0xFFFF7895);
     return FadeTransition(
       opacity: CurvedAnimation(parent: _controller, curve: Curves.easeOut),
       child: ScaleTransition(
@@ -313,7 +313,7 @@ class _GameOutcomeEffectState extends State<GameOutcomeEffect>
                   style: TextStyle(color: color, fontWeight: FontWeight.w900, letterSpacing: 0.6),
                 ),
               ),
-              if (widget.won) const Icon(Icons.auto_awesome, color: Color(0xFFB8F34A)),
+              if (widget.won) const Icon(Icons.auto_awesome, color: Color(0xFFFF8A2A)),
             ],
           ),
         ),
@@ -457,10 +457,10 @@ class _DuelStartEffectState extends State<DuelStartEffect>
                 height: 8,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  color: const Color(0xFFB8F34A),
+                  color: const Color(0xFFFF8A2A),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFB8F34A).withValues(alpha: 0.8 * (1 - t)),
+                      color: const Color(0xFFFF8A2A).withValues(alpha: 0.8 * (1 - t)),
                       blurRadius: 28 * (1 - t),
                       spreadRadius: 8 * (1 - t),
                     ),
