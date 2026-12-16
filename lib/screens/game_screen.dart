@@ -561,10 +561,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                         child: Text('${entry.key + 1}'),
                       ),
                       title: Text('${player['display_name'] ?? 'Jugador'}${mine ? ' · TÚ' : ''}'),
-                      subtitle: Text(
-                        player['is_eliminated'] == true
-                            ? 'ELIMINADO'
-                            : '${player['remaining_cards']} cartas · ${player['duel_wins']} victorias',
+                      subtitle: Text(() {
+                        final seen = DateTime.tryParse(player['last_seen_at']?.toString() ?? '');
+                        final online = seen != null && DateTime.now().toUtc().difference(seen.toUtc()).inSeconds < 50;
+                        if (player['is_eliminated'] == true) return 'ELIMINADO · ${online ? 'EN LÍNEA' : 'DESCONECTADO'}';
+                        return '${player['remaining_cards']} cartas · ${player['duel_wins']} victorias · ${online ? 'EN LÍNEA' : 'DESCONECTADO'}';
+                      }(),
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: player['is_eliminated'] == true ? Colors.redAccent : Colors.white70,
