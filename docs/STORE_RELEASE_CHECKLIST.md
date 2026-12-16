@@ -13,6 +13,8 @@ Este documento separa lo que ya está preparado de lo que necesita decisiones de
 - [x] Recuperación de anfitrión en salas de espera cuando el anfitrión lleva más de 60 segundos desconectado y hay otro jugador activo.
 - [x] Restauración de permisos de anfitrión al recuperar una sesión existente.
 - [x] Música y efectos originales generados localmente.
+- [x] Borrador de ficha de tienda e inventario preliminar de datos en `docs/STORE_METADATA.md`.
+- [x] Reglas de Git para excluir keystores, certificados y credenciales de firma.
 - [ ] Generar los proyectos nativos iOS y Android (`flutter create --platforms=ios,android .`).
 - [ ] Definir identificadores definitivos de paquete Android y bundle ID iOS.
 - [ ] Configurar firma Android (keystore) y certificados/perfiles Apple.
@@ -20,7 +22,7 @@ Este documento separa lo que ya está preparado de lo que necesita decisiones de
 - [ ] Añadir política de privacidad pública y URL de soporte.
 - [ ] Revisar permisos, privacidad y declaraciones de datos de ambas tiendas.
 - [ ] Probar rendimiento, audio, vibración, acelerómetro y reconexión en dispositivos físicos.
-- [ ] Preparar capturas, descripción, clasificación por edades y ficha de tienda.
+- [ ] Validar y completar la ficha, capturas, clasificación por edades y declaraciones de privacidad con los datos definitivos.
 - [ ] Generar builds firmadas y subirlas a pruebas internas/TestFlight antes de publicar.
 
 ## Android — Google Play
