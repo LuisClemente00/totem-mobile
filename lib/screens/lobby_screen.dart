@@ -246,7 +246,7 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
           const SizedBox(height: 10),
           ...players.map(
             (player) => Card(
-              color: const Color(0xFF1A2030),
+              color: const Color(0xFF141B2D),
               child: ListTile(
                 leading: CircleAvatar(
                   child: Text('${player['seat']}'),
@@ -265,11 +265,11 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
                       decoration: BoxDecoration(shape: BoxShape.circle, color: (() {
                         final seen = DateTime.tryParse(player['last_seen_at']?.toString() ?? '');
                         final online = seen != null && DateTime.now().toUtc().difference(seen.toUtc()).inSeconds < 50;
-                        return online ? const Color(0xFFB8F34A) : Colors.redAccent;
+                        return online ? const Color(0xFFFF8A2A) : Colors.redAccent;
                       })())),
                     const SizedBox(width: 8),
                     Icon(player['is_ready'] == true ? Icons.check_circle : Icons.hourglass_empty,
-                      color: player['is_ready'] == true ? const Color(0xFFB8F34A) : Colors.white54),
+                      color: player['is_ready'] == true ? const Color(0xFFFF8A2A) : Colors.white54),
                   ],
                 ),
               ),
