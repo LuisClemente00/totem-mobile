@@ -91,6 +91,11 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
   Future<void> _refresh() async {
     try {
       final list = await service.getPlayers(widget.roomId);
+      final activeGameId = await service.getActiveGameForRoom(widget.roomId);
+      if (activeGameId != null) {
+        _openGame(activeGameId);
+        return;
+      }
       final uid = Supabase.instance.client.auth.currentUser?.id;
       final mine = list.where((player) => player['user_id'] == uid);
       if (!mounted) return;
@@ -104,17 +109,19 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _onGameStarted(String gameId) {
+  void _onGameStarted(String gameId) => _openGame(gameId);
+
+  void _openGame(String gameId) {
+    if (navigatingToGame || !mounted) return;
+    navigatingToGame = true;
     final uid = Supabase.instance.client.auth.currentUser?.id;
     final host = players.any(
       (player) => player['user_id'] == uid && player['is_host'] == true,
     );
-    if (host || navigatingToGame || !mounted) return;
-    navigatingToGame = true;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => GameScreen(gameId: gameId, isHost: false),
+        builder: (_) => GameScreen(gameId: gameId, isHost: host),
       ),
     );
   }
