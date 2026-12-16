@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/room_service.dart';
 import '../services/supabase_service.dart';
 import 'lobby_screen.dart';
+import 'game_screen.dart';
 import 'deck_gallery_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -22,6 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool authLoading = true;
   bool authReady = false;
   String? authError;
+  Map<String, dynamic>? activeSession;
 
   @override
   void initState() {
@@ -37,10 +39,12 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     try {
       await SupabaseService.ensureGuestSession();
+      final session = await rooms.getActiveSession();
       if (!mounted) return;
       setState(() {
         authReady = true;
         authError = null;
+        activeSession = session;
       });
     } catch (e) {
       if (!mounted) return;
@@ -57,6 +61,24 @@ class _HomeScreenState extends State<HomeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(value)),
     );
+  }
+
+  Future<void> _resume() async {
+    final session = activeSession;
+    if (session == null) return;
+    final settings = Map<String, dynamic>.from(session['settings'] as Map? ?? {});
+    final sessionMode = settings['mode']?.toString() ?? mode;
+    final game = session['game'];
+    if (game is Map && game['id'] != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => GameScreen(
+        gameId: game['id'].toString(), isHost: false)));
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => LobbyScreen(
+      roomId: session['id'].toString(),
+      roomCode: session['code'].toString(),
+      mode: sessionMode,
+    )));
   }
 
   Future<void> _create() async {
@@ -209,6 +231,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white60, fontSize: 12),
                   ),
+                ],
+                if (activeSession != null) ...[
+                  FilledButton.icon(
+                    onPressed: busy ? null : _resume,
+                    icon: const Icon(Icons.replay),
+                    label: const Text('VOLVER A MI PARTIDA'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      backgroundColor: const Color(0xFF8C7CFF),
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                 ],
                 if (authError != null) ...[
                   Text(
