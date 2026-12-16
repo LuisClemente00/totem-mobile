@@ -15,3 +15,16 @@ android/.gradle/
 android/local.properties
 .env
 .env.*
+
+# Firma y credenciales de publicación
+android/key.properties
+android/**/*.jks
+android/**/*.keystore
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.provisionprofile
+*.p8
+*.cer
+*.pem
