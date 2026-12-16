@@ -41,6 +41,15 @@ class GameService {
         .select('actor_user_id')
         .eq('game_id', gameId)
         .eq('event_type', 'capture_resolved');
+    final cards = await _client.from('game_cards')
+        .select('owner_user_id')
+        .eq('game_id', gameId)
+        .eq('is_consumed', false);
+    final remaining = <String, int>{};
+    for (final card in cards) {
+      final id = card['owner_user_id']?.toString();
+      if (id != null) remaining[id] = (remaining[id] ?? 0) + 1;
+    }
     final wins = <String, int>{};
     for (final event in events) {
       final id = event['actor_user_id']?.toString();
@@ -48,9 +57,14 @@ class GameService {
     }
     final result = List<Map<String, dynamic>>.from(players);
     for (final player in result) {
-      player['duel_wins'] = wins[player['user_id']?.toString()] ?? 0;
+      final id = player['user_id']?.toString();
+      player['duel_wins'] = wins[id] ?? 0;
+      player['remaining_cards'] = remaining[id] ?? 0;
+      player['is_eliminated'] = (remaining[id] ?? 0) == 0;
     }
     result.sort((a, b) {
+      final byStatus = (a['is_eliminated'] as bool).compareTo(b['is_eliminated'] as bool);
+      if (byStatus != 0) return byStatus;
       final byWins = (b['duel_wins'] as int).compareTo(a['duel_wins'] as int);
       return byWins != 0 ? byWins : (a['seat'] as int).compareTo(b['seat'] as int);
     });
