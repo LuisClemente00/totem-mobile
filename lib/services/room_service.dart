@@ -26,6 +26,35 @@ class RoomService {
     return result as String;
   }
 
+  Future<Map<String, dynamic>?> getActiveSession() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return null;
+    final membership = await _client.from('room_players')
+        .select('room_id')
+        .eq('user_id', userId)
+        .order('joined_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    if (membership == null) return null;
+    final room = await _client.from('rooms')
+        .select('id, code, status, settings')
+        .eq('id', membership['room_id'])
+        .maybeSingle();
+    if (room == null || room['status'] == 'closed') return null;
+    final result = Map<String, dynamic>.from(room);
+    if (room['status'] == 'in_game') {
+      final activeGame = await _client.from('games')
+          .select('id, status')
+          .eq('room_id', room['id'])
+          .inFilter('status', ['active', 'finished'])
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      if (activeGame != null) result['game'] = activeGame;
+    }
+    return result;
+  }
+
   Future<void> touchPresence(String roomId) async {
     await _client.rpc('touch_room_presence', params: {'p_room_id': roomId});
   }
