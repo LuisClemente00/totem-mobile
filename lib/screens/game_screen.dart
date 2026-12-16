@@ -52,7 +52,7 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   final detector = ShakeDetector();
   final game = GameService();
   final audio = GameAudioService.instance;
@@ -75,6 +75,8 @@ class _GameScreenState extends State<GameScreen> {
   String? _lastPenaltyAt;
   int _serverClockOffsetMicros = 0;
   int _estimatedRttMs = 0;
+  Timer? _presenceTimer;
+  bool _connectionIssue = false;
 
   static const symbolIcons = <String, IconData>{
     'comet': Icons.auto_awesome,
@@ -90,11 +92,13 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _musicOn = audio.musicEnabled;
     _effectsOn = audio.effectsEnabled;
     unawaited(audio.startMusic());
     _loadGame();
     channel = game.watchGame(widget.gameId, _loadGame);
+    _presenceTimer = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(_touchPresence()));
   }
 
   bool get duelActive => gameState?['active_duel'] == true;
@@ -160,6 +164,7 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _loadGame() async {
     try {
       final next = await game.getGame(widget.gameId);
+      await _touchPresence(roomId: next['room_id']?.toString());
       final cards = await game.getVisibleCards(widget.gameId);
       final scores = await game.getStandings(widget.gameId);
       final uid = currentUserId;
@@ -245,6 +250,25 @@ class _GameScreenState extends State<GameScreen> {
         error = e.toString();
         status = 'No se pudo sincronizar la partida.';
       });
+    }
+  }
+
+  Future<void> _touchPresence({String? roomId}) async {
+    final id = roomId ?? gameState?['room_id']?.toString();
+    if (id == null || id.isEmpty) return;
+    try {
+      await game.touchRoomPresence(id);
+      if (_connectionIssue && mounted) setState(() => _connectionIssue = false);
+    } catch (_) {
+      if (mounted && !_connectionIssue) setState(() => _connectionIssue = true);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_loadGame());
+      unawaited(_touchPresence());
     }
   }
 
@@ -368,6 +392,8 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _presenceTimer?.cancel();
     unawaited(audio.stopMusic());
     detector.dispose();
     final current = channel;
@@ -404,6 +430,13 @@ class _GameScreenState extends State<GameScreen> {
             child: ListView(
               padding: const EdgeInsets.all(24),
               children: [
+                if (_connectionIssue)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
+                    child: const Row(children: [Icon(Icons.wifi_off, size: 18, color: Colors.orangeAccent), SizedBox(width: 8), Expanded(child: Text('Conexión inestable. Intentando reconectar…', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)))]),
+                  ),
                 Text(
                   'RONDA ${gameState?['round_number'] ?? 1}',
                   textAlign: TextAlign.center,
