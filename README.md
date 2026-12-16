@@ -9,6 +9,9 @@ El repositorio contiene una primera versión funcional de la estructura de aplic
 - Acceso como invitado mediante Supabase Auth.
 - Creación de salas con código y entrada de jugadores.
 - Lobby sincronizado en tiempo real.
+- Presencia de jugadores mediante heartbeat seguro; el lobby muestra quién está en línea.
+- Recuperación de la última sala o partida al volver a abrir la app.
+- Sincronización del estado de partida y reintento de presencia al volver a primer plano.
 - Inicio de partida por parte del anfitrión.
 - Transición automática del resto de jugadores a la partida.
 - Reparto servidor-autoritativo de una baraja de 72 cartas.
@@ -50,6 +53,7 @@ No incluyas nunca una clave `service_role` o secret key en la aplicación móvil
 - Supabase Realtime.
 - `sensors_plus` para el acelerómetro.
 - `uuid` para identificar de forma única cada intento de captura.
+- `audioplayers` para reproducir música y efectos originales generados localmente.
 
 ## Estructura
 
