@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../services/game_audio_service.dart';
 import '../services/game_service.dart';
 import '../services/monotonic_clock.dart';
 import '../services/shake_detector.dart';
@@ -54,6 +55,9 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   final detector = ShakeDetector();
   final game = GameService();
+  final audio = GameAudioService.instance;
+  bool _musicOn = true;
+  bool _effectsOn = true;
 
   RealtimeChannel? channel;
   Map<String, dynamic>? gameState;
@@ -86,6 +90,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(audio.startMusic());
     _loadGame();
     channel = game.watchGame(widget.gameId, _loadGame);
   }
@@ -159,6 +164,10 @@ class _GameScreenState extends State<GameScreen> {
       final remaining = uid == null ? 0 : await game.getRemainingCards(widget.gameId, uid);
       if (!mounted) return;
 
+      final previousCardIds = visibleCards.map((card) => card['id']?.toString()).toSet();
+      final addedCards = _hasObservedGameState
+          ? cards.where((card) => !previousCardIds.contains(card['id']?.toString())).toList()
+          : <Map<String, dynamic>>[];
       final wasActive = duelActive;
       final wasWinner = winnerId;
       final nextActive = next['active_duel'] == true;
@@ -169,9 +178,16 @@ class _GameScreenState extends State<GameScreen> {
       if (penaltyAt != null) _lastPenaltyAt = penaltyAt;
       if (_hasObservedGameState && !wasActive && nextActive) {
         unawaited(HapticFeedback.mediumImpact());
+        unawaited(audio.play('duel'));
+      }
+      if (addedCards.isNotEmpty) {
+        final latestData = Map<String, dynamic>.from(addedCards.last['card_data'] as Map? ?? {});
+        unawaited(audio.play(latestData['action_id'] == null ? 'reveal' : 'special'));
+        if (latestData['action_id'] == 'shield') unawaited(audio.play('shield'));
       }
       if (_hasObservedGameState && wasWinner == null && nextWinner != null) {
         unawaited(HapticFeedback.heavyImpact());
+        unawaited(audio.play(nextWinner == currentUserId ? 'win' : 'capture'));
       }
       _hasObservedGameState = true;
       setState(() {
@@ -184,6 +200,7 @@ class _GameScreenState extends State<GameScreen> {
       });
 
       if (newPenalty) {
+        unawaited(audio.play('penalty'));
         final penaltyUser = nextState['last_penalty_user_id']?.toString();
         final count = nextState['last_penalty_cards'] ?? 0;
         final mine = penaltyUser == currentUserId;
@@ -278,6 +295,7 @@ class _GameScreenState extends State<GameScreen> {
           postRefreshStatus = '¡ESCUDO ACTIVADO! Has evitado la penalización.';
           setState(() => status = postRefreshStatus!);
           unawaited(HapticFeedback.mediumImpact());
+          unawaited(audio.play('shield'));
         } else if (penalty['accepted'] == true) {
           final count = penalty['cards_collected'] ?? 0;
           setState(() {
@@ -287,6 +305,7 @@ class _GameScreenState extends State<GameScreen> {
                 : '¡FALLO! El tótem cae y recoges $count cartas del montón.';
           });
           unawaited(HapticFeedback.heavyImpact());
+          unawaited(audio.play('penalty'));
           await Future<void>.delayed(const Duration(milliseconds: 950));
           if (mounted) setState(() => _totemFalling = false);
         } else {
@@ -311,6 +330,7 @@ class _GameScreenState extends State<GameScreen> {
             setState(() => status = resolution['winner_user_id'] == currentUserId
                 ? '¡Captura conseguida!'
                 : 'Otro jugador ha llegado antes.');
+            unawaited(audio.play(resolution['winner_user_id'] == currentUserId ? 'win' : 'capture'));
           } else {
             setState(() => status = 'Intento registrado. Esperando al servidor…');
           }
@@ -334,8 +354,21 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  Future<void> _toggleMusic() async {
+    final enabled = !_musicOn;
+    setState(() => _musicOn = enabled);
+    await audio.setMusicEnabled(enabled);
+  }
+
+  void _toggleEffects() {
+    final enabled = !_effectsOn;
+    setState(() => _effectsOn = enabled);
+    audio.setEffectsEnabled(enabled);
+  }
+
   @override
   void dispose() {
+    unawaited(audio.stopMusic());
     detector.dispose();
     final current = channel;
     if (current != null) unawaited(Supabase.instance.client.removeChannel(current));
@@ -349,7 +382,21 @@ class _GameScreenState extends State<GameScreen> {
     final icon = symbolIcons[currentSymbol] ?? Icons.bolt;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('TOTEM · PARTIDA')),
+      appBar: AppBar(
+        title: const Text('TOTEM · PARTIDA'),
+        actions: [
+          IconButton(
+            tooltip: _musicOn ? 'Silenciar música' : 'Activar música',
+            onPressed: _toggleMusic,
+            icon: Icon(_musicOn ? Icons.music_note : Icons.music_off),
+          ),
+          IconButton(
+            tooltip: _effectsOn ? 'Silenciar efectos' : 'Activar efectos',
+            onPressed: _toggleEffects,
+            icon: Icon(_effectsOn ? Icons.volume_up : Icons.volume_off),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
