@@ -26,6 +26,10 @@ class RoomService {
     return result as String;
   }
 
+  Future<void> touchPresence(String roomId) async {
+    await _client.rpc('touch_room_presence', params: {'p_room_id': roomId});
+  }
+
   Future<void> setReady(String roomId, bool ready) async {
     await _client.rpc('set_player_ready', params: {
       'p_room_id': roomId,
@@ -44,7 +48,7 @@ class RoomService {
   Future<List<Map<String, dynamic>>> getPlayers(String roomId) async {
     final rows = await _client
         .from('room_players')
-        .select('user_id, display_name, seat, is_ready, is_host')
+        .select('user_id, display_name, seat, is_ready, is_host, last_seen_at')
         .eq('room_id', roomId)
         .order('seat');
     return List<Map<String, dynamic>>.from(rows);
