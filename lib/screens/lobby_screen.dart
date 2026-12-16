@@ -31,6 +31,7 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
   bool ready = false;
   bool starting = false;
   bool changingReady = false;
+  bool leaving = false;
   String? error;
   Timer? _presenceTimer;
   Timer? _refreshTimer;
@@ -121,6 +122,26 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
         builder: (_) => GameScreen(gameId: gameId, isHost: host),
       ),
     );
+  }
+
+  Future<void> _leave() async {
+    if (leaving) return;
+    setState(() {
+      leaving = true;
+      error = null;
+    });
+    try {
+      await service.leaveRoom(widget.roomId);
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => error = e.toString().contains('game_in_progress')
+          ? 'La partida ya ha comenzado. Puedes salir de esta pantalla, pero no abandonar tu plaza en mitad de la partida.'
+          : 'No se pudo abandonar la sala: $e');
+    } finally {
+      if (mounted) setState(() => leaving = false);
+    }
   }
 
   Future<void> _toggleReady() async {
@@ -265,6 +286,15 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Text(ready ? 'CAMBIAR A NO PREPARADO' : 'ESTOY PREPARADO'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: leaving ? null : _leave,
+            icon: leaving
+                ? const SizedBox(width: 18, height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.exit_to_app),
+            label: Text(leaving ? 'SALIENDO…' : 'ABANDONAR SALA'),
           ),
           if (host) ...[
             const SizedBox(height: 10),
