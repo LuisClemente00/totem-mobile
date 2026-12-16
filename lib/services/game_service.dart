@@ -38,7 +38,7 @@ class GameService {
     final gameRow = await _client.from('games').select('room_id').eq('id', gameId).single();
     final roomId = gameRow['room_id'].toString();
     final players = await _client.from('room_players')
-        .select('user_id, display_name, seat')
+        .select('user_id, display_name, seat, last_seen_at')
         .eq('room_id', roomId)
         .order('seat');
     final events = await _client.from('game_events')
