@@ -390,8 +390,15 @@ class _GameScreenState extends State<GameScreen> {
                         child: Text('${entry.key + 1}'),
                       ),
                       title: Text('${player['display_name'] ?? 'Jugador'}${mine ? ' · TÚ' : ''}'),
-                      trailing: Text('${player['duel_wins']} victorias',
-                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text(
+                        player['is_eliminated'] == true
+                            ? 'ELIMINADO'
+                            : '${player['remaining_cards']} cartas · ${player['duel_wins']} victorias',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: player['is_eliminated'] == true ? Colors.redAccent : Colors.white70,
+                        ),
+                      ),
                     ),
                   );
                 }),
