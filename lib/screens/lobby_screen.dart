@@ -33,7 +33,9 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
   bool changingReady = false;
   String? error;
   Timer? _presenceTimer;
+  Timer? _refreshTimer;
   bool _reconnecting = false;
+  bool _rebindingRealtime = false;
 
   @override
   void initState() {
@@ -42,8 +44,32 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
     _refresh();
     unawaited(_heartbeat());
     _presenceTimer = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(_heartbeat()));
+    _bindRealtime();
+    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(_refresh()));
+  }
+
+  void _bindRealtime() {
     channel = service.watchPlayers(widget.roomId, _refresh);
     gameStartChannel = service.watchGameStart(widget.roomId, _onGameStarted);
+  }
+
+  Future<void> _restoreConnection() async {
+    if (_rebindingRealtime || !mounted) return;
+    _rebindingRealtime = true;
+    try {
+      final oldPlayers = channel;
+      final oldStart = gameStartChannel;
+      channel = null;
+      gameStartChannel = null;
+      if (oldPlayers != null) await service.removeChannel(oldPlayers);
+      if (oldStart != null) await service.removeChannel(oldStart);
+      if (!mounted) return;
+      _bindRealtime();
+      await _heartbeat();
+      await _refresh();
+    } finally {
+      _rebindingRealtime = false;
+    }
   }
 
   Future<void> _heartbeat() async {
@@ -58,8 +84,7 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_heartbeat());
-      unawaited(_refresh());
+      unawaited(_restoreConnection());
     }
   }
 
@@ -134,6 +159,7 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _presenceTimer?.cancel();
+    _refreshTimer?.cancel();
     final current = channel;
     final startListener = gameStartChannel;
     if (current != null) unawaited(service.removeChannel(current));
