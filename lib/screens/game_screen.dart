@@ -9,6 +9,34 @@ import '../services/monotonic_clock.dart';
 import '../services/shake_detector.dart';
 import '../widgets/game_effects.dart';
 
+
+class _TotemAmbientGlow extends StatelessWidget {
+  const _TotemAmbientGlow();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Center(
+        child: Container(
+          width: 205,
+          height: 205,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [
+                const Color(0xFFB8F34A).withValues(alpha: 0.10),
+                const Color(0xFFB8F34A).withValues(alpha: 0.025),
+                Colors.transparent,
+              ],
+              stops: const [0, 0.58, 1],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class GameScreen extends StatefulWidget {
   const GameScreen({
     super.key,
@@ -335,10 +363,17 @@ class _GameScreenState extends State<GameScreen> {
                   style: const TextStyle(color: Colors.white60, letterSpacing: 3),
                 ),
                 const SizedBox(height: 28),
-                AnimatedDuelTotem(
-                  active: duelActive,
-                  falling: _totemFalling,
-                  icon: duelActive ? icon : Icons.bolt,
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Positioned.fill(child: _TotemAmbientGlow()),
+                    AnimatedDuelTotem(
+                      active: duelActive,
+                      falling: _totemFalling,
+                      icon: duelActive ? icon : Icons.bolt,
+                    ),
+                    Positioned.fill(child: DuelStartEffect(active: duelActive)),
+                  ],
                 ),
                 const SizedBox(height: 28),
                 Text(
@@ -462,12 +497,16 @@ class _GameScreenState extends State<GameScreen> {
                 const Text('CARTAS REVELADAS', textAlign: TextAlign.center,
                   style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
                 const SizedBox(height: 8),
-                ...visibleCards.map((card) {
+                ...visibleCards.asMap().entries.map((entry) {
+                  final card = entry.value;
                   final data = Map<String, dynamic>.from(card['card_data'] as Map? ?? {});
                   final symbolId = card['symbol_id']?.toString() ?? '';
                   final owner = card['owner_user_id'] == currentUserId ? 'TÚ' : 'OTRO JUGADOR';
                   final action = data['action_id']?.toString();
-                  return Card(
+                  return CardRevealEffect(
+                    key: ValueKey(card['id']),
+                    index: entry.key,
+                    child: Card(
                     color: const Color(0xFF242D40),
                     child: ListTile(
                       leading: const Icon(Icons.style, color: Color(0xFFB8F34A)),
@@ -479,7 +518,7 @@ class _GameScreenState extends State<GameScreen> {
                           ? owner
                           : '${_actionDescription(action)}  ·  $owner'),
                     ),
-                  );
+                  ));
                 }),
                 const SizedBox(height: 18),
                 Container(
