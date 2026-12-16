@@ -55,6 +55,22 @@ class RoomService {
     return result;
   }
 
+  Future<String?> getActiveGameForRoom(String roomId) async {
+    final room = await _client.from('rooms')
+        .select('status')
+        .eq('id', roomId)
+        .maybeSingle();
+    if (room == null || room['status'] != 'in_game') return null;
+    final game = await _client.from('games')
+        .select('id')
+        .eq('room_id', roomId)
+        .inFilter('status', ['active', 'finished'])
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return game?['id']?.toString();
+  }
+
   Future<void> touchPresence(String roomId) async {
     await _client.rpc('touch_room_presence', params: {'p_room_id': roomId});
   }
