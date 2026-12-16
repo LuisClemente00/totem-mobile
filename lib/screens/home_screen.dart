@@ -169,20 +169,32 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.all(24),
               children: [
                 const SizedBox(height: 32),
+                const Icon(Icons.theater_comedy, size: 66, color: Color(0xFF00C8FF),
+                  shadows: [Shadow(color: Color(0x9900C8FF), blurRadius: 24)]),
+                const SizedBox(height: 4),
                 const Text(
                   'TOTEM',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 54,
+                    fontSize: 56,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: 7,
+                    letterSpacing: 8,
+                    color: Color(0xFFFF8A2A),
+                    shadows: [
+                      Shadow(color: Color(0xAAFF8A2A), blurRadius: 22),
+                      Shadow(color: Color(0x8800C8FF), blurRadius: 34, offset: Offset(-3, 0)),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 8),
                 const Text(
                   'MIRA. REACCIONA. ATRAPA.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white60, letterSpacing: 2),
+                  style: TextStyle(
+                    color: Color(0xFF00C8FF),
+                    letterSpacing: 2.4,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 42),
                 const Text(
