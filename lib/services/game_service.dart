@@ -74,6 +74,10 @@ class GameService {
         table: 'game_cards', filter: PostgresChangeFilter(
           type: PostgresChangeFilterType.eq, column: 'game_id', value: gameId),
         callback: (_) => onChange())
+      .onPostgresChanges(event: PostgresChangeEvent.all, schema: 'public',
+        table: 'game_events', filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq, column: 'game_id', value: gameId),
+        callback: (_) => onChange())
       .subscribe();
   }
 
