@@ -239,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     label: const Text('VOLVER A MI PARTIDA'),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
-                      backgroundColor: const Color(0xFF8C7CFF),
+                      backgroundColor: const Color(0xFF00C8FF),
                       foregroundColor: Colors.white,
                     ),
                   ),
@@ -259,8 +259,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   onPressed: busy ? null : _create,
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(56),
-                    backgroundColor: const Color(0xFFB8F34A),
-                    foregroundColor: const Color(0xFF10131C),
+                    backgroundColor: const Color(0xFFFF8A2A),
+                    foregroundColor: const Color(0xFF080B18),
                   ),
                   child: loading
                       ? const CircularProgressIndicator()
