@@ -37,11 +37,12 @@ class RoomService {
         .maybeSingle();
     if (membership == null) return null;
     final room = await _client.from('rooms')
-        .select('id, code, status, settings')
+        .select('id, code, status, settings, host_user_id')
         .eq('id', membership['room_id'])
         .maybeSingle();
     if (room == null || room['status'] == 'closed') return null;
     final result = Map<String, dynamic>.from(room);
+    result['is_host'] = room['host_user_id'] == userId;
     if (room['status'] == 'in_game') {
       final activeGame = await _client.from('games')
           .select('id, status')
