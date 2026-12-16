@@ -25,8 +25,8 @@ class _TotemAmbientGlow extends StatelessWidget {
             shape: BoxShape.circle,
             gradient: RadialGradient(
               colors: [
-                const Color(0xFFB8F34A).withValues(alpha: 0.10),
-                const Color(0xFFB8F34A).withValues(alpha: 0.025),
+                const Color(0xFFFF8A2A).withValues(alpha: 0.10),
+                const Color(0xFFFF8A2A).withValues(alpha: 0.025),
                 Colors.transparent,
               ],
               stops: const [0, 0.58, 1],
@@ -545,7 +545,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 ],
                 const SizedBox(height: 28),
                 Card(
-                  color: const Color(0xFF1A2030),
+                  color: const Color(0xFF141B2D),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -559,8 +559,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                           onPressed: loading || revealing || duelActive || gameFinished || remainingCards == 0 || !isMyTurn ? null : _revealCard,
                           style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(56),
-                            backgroundColor: const Color(0xFFB8F34A),
-                            foregroundColor: const Color(0xFF10131C),
+                            backgroundColor: const Color(0xFFFF8A2A),
+                            foregroundColor: const Color(0xFF080B18),
                           ),
                           child: revealing ? const CircularProgressIndicator() : Text(isMyTurn ? 'REVELAR SIGUIENTE CARTA' : 'ESPERANDO TU TURNO'),
                         ),
@@ -576,11 +576,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   final player = entry.value;
                   final mine = player['user_id'] == currentUserId;
                   return Card(
-                    color: mine ? const Color(0xFF29364A) : const Color(0xFF1A2030),
+                    color: mine ? const Color(0xFF20344D) : const Color(0xFF141B2D),
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: entry.key == 0 ? const Color(0xFFB8F34A) : null,
-                        foregroundColor: entry.key == 0 ? const Color(0xFF10131C) : null,
+                        backgroundColor: entry.key == 0 ? const Color(0xFFFF8A2A) : null,
+                        foregroundColor: entry.key == 0 ? const Color(0xFF080B18) : null,
                         child: Text('${entry.key + 1}'),
                       ),
                       title: Text('${player['display_name'] ?? 'Jugador'}${mine ? ' · TÚ' : ''}'),
@@ -612,9 +612,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                     key: ValueKey(card['id']),
                     index: entry.key,
                     child: Card(
-                    color: const Color(0xFF242D40),
+                    color: const Color(0xFF19243A),
                     child: ListTile(
-                      leading: const Icon(Icons.style, color: Color(0xFFB8F34A)),
+                      leading: const Icon(Icons.style, color: Color(0xFFFF8A2A)),
                       title: Text(
                         action == null ? _symbolName(symbolId) : 'ACCIÓN · ${_actionName(action)}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
@@ -629,16 +629,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1A2030),
+                    color: const Color(0xFF141B2D),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: duelActive
-                        ? const Color(0xFFB8F34A).withValues(alpha: 0.65)
+                        ? const Color(0xFFFF8A2A).withValues(alpha: 0.65)
                         : Colors.white12),
                   ),
                   child: Row(
                     children: [
                       Icon(Icons.vibration,
-                        color: duelActive ? const Color(0xFFB8F34A) : Colors.white54,
+                        color: duelActive ? const Color(0xFFFF8A2A) : Colors.white54,
                         size: 25),
                       const SizedBox(width: 12),
                       Expanded(
