@@ -22,7 +22,7 @@ class LobbyScreen extends StatefulWidget {
   State<LobbyScreen> createState() => _LobbyScreenState();
 }
 
-class _LobbyScreenState extends State<LobbyScreen> {
+class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
   final service = RoomService();
   List<Map<String, dynamic>> players = [];
   RealtimeChannel? channel;
@@ -32,13 +32,35 @@ class _LobbyScreenState extends State<LobbyScreen> {
   bool starting = false;
   bool changingReady = false;
   String? error;
+  Timer? _presenceTimer;
+  bool _reconnecting = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _refresh();
+    unawaited(_heartbeat());
+    _presenceTimer = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(_heartbeat()));
     channel = service.watchPlayers(widget.roomId, _refresh);
     gameStartChannel = service.watchGameStart(widget.roomId, _onGameStarted);
+  }
+
+  Future<void> _heartbeat() async {
+    try {
+      await service.touchPresence(widget.roomId);
+      if (_reconnecting && mounted) setState(() => _reconnecting = false);
+    } catch (_) {
+      if (mounted && !_reconnecting) setState(() => _reconnecting = true);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_heartbeat());
+      unawaited(_refresh());
+    }
   }
 
   Future<void> _refresh() async {
@@ -110,6 +132,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _presenceTimer?.cancel();
     final current = channel;
     final startListener = gameStartChannel;
     if (current != null) unawaited(service.removeChannel(current));
@@ -147,6 +171,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
             '${players.length} / 8 jugadores',
             textAlign: TextAlign.center,
           ),
+          if (_reconnecting)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('RECONECTANDO…', textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.bold)),
+            ),
           const SizedBox(height: 28),
           const Text('JUGADORES', style: TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
@@ -158,14 +188,25 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   child: Text('${player['seat']}'),
                 ),
                 title: Text(player['display_name']?.toString() ?? 'Jugador'),
-                subtitle: Text(player['is_host'] == true ? 'Anfitrión' : 'Jugador'),
-                trailing: Icon(
-                  player['is_ready'] == true
-                      ? Icons.check_circle
-                      : Icons.hourglass_empty,
-                  color: player['is_ready'] == true
-                      ? const Color(0xFFB8F34A)
-                      : Colors.white54,
+                subtitle: Text(() {
+                  final seen = DateTime.tryParse(player['last_seen_at']?.toString() ?? '');
+                  final online = seen != null && DateTime.now().toUtc().difference(seen.toUtc()).inSeconds < 50;
+                  final role = player['is_host'] == true ? 'Anfitrión' : 'Jugador';
+                  return '$role · ${online ? 'En línea' : 'Desconectado'}';
+                }()),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(width: 8, height: 8,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: (() {
+                        final seen = DateTime.tryParse(player['last_seen_at']?.toString() ?? '');
+                        final online = seen != null && DateTime.now().toUtc().difference(seen.toUtc()).inSeconds < 50;
+                        return online ? const Color(0xFFB8F34A) : Colors.redAccent;
+                      })())),
+                    const SizedBox(width: 8),
+                    Icon(player['is_ready'] == true ? Icons.check_circle : Icons.hourglass_empty,
+                      color: player['is_ready'] == true ? const Color(0xFFB8F34A) : Colors.white54),
+                  ],
                 ),
               ),
             ),
