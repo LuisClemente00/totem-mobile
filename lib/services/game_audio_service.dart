@@ -30,6 +30,11 @@ class GameAudioService {
     }
   }
 
+  Future<void> stopMusic() async {
+    await _musicPlayer.pause();
+    _musicStarted = false;
+  }
+
   Future<void> setMusicEnabled(bool enabled) async {
     musicEnabled = enabled;
     if (!enabled) {
