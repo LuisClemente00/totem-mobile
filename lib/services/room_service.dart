@@ -79,6 +79,14 @@ class RoomService {
     await _client.rpc('touch_room_presence', params: {'p_room_id': roomId});
   }
 
+  Future<bool> claimHostIfStale(String roomId) async {
+    final result = await _client.rpc(
+      'claim_room_host_if_stale',
+      params: {'p_room_id': roomId},
+    );
+    return result == true;
+  }
+
   Future<void> setReady(String roomId, bool ready) async {
     await _client.rpc('set_player_ready', params: {
       'p_room_id': roomId,
