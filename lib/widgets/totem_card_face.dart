@@ -24,7 +24,7 @@ class TotemCardFace extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFFF4F0E7),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFF171B25), width: 3),
+          border: Border.all(color: const Color(0xFF10182B), width: 3),
           boxShadow: const [
             BoxShadow(
               color: Color(0x55000000),
@@ -69,7 +69,7 @@ class TotemCardFace extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: compact ? 42 : 66,
-                  color: const Color(0xFF171B25),
+                  color: const Color(0xFF10182B),
                 ),
               ),
             ),
@@ -79,7 +79,7 @@ class TotemCardFace extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 2,
               style: TextStyle(
-                color: const Color(0xFF171B25),
+                color: const Color(0xFF10182B),
                 fontSize: compact ? 10 : 13,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 0.8,
