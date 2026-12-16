@@ -71,6 +71,10 @@ class RoomService {
     return game?['id']?.toString();
   }
 
+  Future<void> leaveRoom(String roomId) async {
+    await _client.rpc('leave_room', params: {'p_room_id': roomId});
+  }
+
   Future<void> touchPresence(String roomId) async {
     await _client.rpc('touch_room_presence', params: {'p_room_id': roomId});
   }
