@@ -64,6 +64,7 @@ class _GameScreenState extends State<GameScreen> {
 
   bool get duelActive => gameState?['active_duel'] == true;
   bool get gameFinished => gameState?['status'] == 'finished';
+  bool get gameDraw => gameFinished && winnerId == null;
   String? get symbol => gameState?['duel_symbol']?.toString();
   String? get winnerId => gameState?['winner_user_id']?.toString();
   String? get currentUserId => Supabase.instance.client.auth.currentUser?.id;
@@ -157,7 +158,9 @@ class _GameScreenState extends State<GameScreen> {
       } else if (next['status'] == 'finished') {
         detector.stop();
         final won = nextWinner == currentUserId;
-        if (mounted) setState(() => status = won ? '¡HAS GANADO TOTEM!' : 'La partida ha terminado.');
+        if (mounted) setState(() => status = nextWinner == null
+            ? 'La partida ha terminado sin jugadores con cartas. No hay ganador.'
+            : won ? '¡HAS GANADO TOTEM!' : 'La partida ha terminado. Otro jugador ha ganado.');
       } else {
         if (!_sensorStarted) unawaited(_activateSensor());
         if (newPenalty) {
@@ -363,7 +366,9 @@ class _GameScreenState extends State<GameScreen> {
                   const SizedBox(height: 18),
                   GameOutcomeEffect(
                     won: winner == currentUserId,
-                    message: winner == currentUserId ? '¡HAS GANADO TOTEM!' : 'PARTIDA TERMINADA',
+                    message: gameDraw
+                        ? 'PARTIDA SIN GANADOR'
+                        : winner == currentUserId ? '¡HAS GANADO TOTEM!' : 'OTRO JUGADOR HA GANADO',
                   ),
                 ] else if (winner != null) ...[
                   const SizedBox(height: 18),
@@ -394,7 +399,7 @@ class _GameScreenState extends State<GameScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(gameFinished ? 'PARTIDA FINALIZADA' : 'TUS CARTAS RESTANTES: $remainingCards',
+                        Text(gameFinished ? (gameDraw ? 'PARTIDA SIN GANADOR' : 'PARTIDA FINALIZADA') : 'TU MAZO · $remainingCards CARTAS',
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
                         const SizedBox(height: 12),
