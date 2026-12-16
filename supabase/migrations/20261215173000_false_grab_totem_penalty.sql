@@ -62,7 +62,7 @@ begin
 end;
 $$;
 create or replace function public.submit_false_grab(p_game_id uuid)
-returns jsonb language sql security invoker set search_path = ''
+returns jsonb language sql security definer set search_path = ''
 as $$ select private.submit_false_grab(p_game_id); $$;
 revoke all on function private.submit_false_grab(uuid) from public, anon, authenticated;
 grant execute on function private.submit_false_grab(uuid) to authenticated;
