@@ -19,6 +19,9 @@ class _AnimatedDuelTotemState extends State<AnimatedDuelTotem>
   late final AnimationController _spin = AnimationController(
     vsync: this, duration: const Duration(milliseconds: 5200),
   );
+  late final AnimationController _idle = AnimationController(
+    vsync: this, duration: const Duration(milliseconds: 1900),
+  )..repeat(reverse: true);
 
   @override
   void initState() {
@@ -48,21 +51,28 @@ class _AnimatedDuelTotemState extends State<AnimatedDuelTotem>
   void dispose() {
     _pulse.dispose();
     _spin.dispose();
+    _idle.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([_pulse, _spin]),
+      animation: Listenable.merge([_pulse, _spin, _idle]),
       builder: (context, _) {
-        final scale = widget.active ? 1 + (_pulse.value * 0.045) : 1.0;
+        final scale = widget.active ? 1 + (_pulse.value * 0.075) : 1.0;
+        final bob = widget.active ? -3.0 - (_pulse.value * 5) : -3.0 - (_idle.value * 6);
+        final tilt = widget.active ? ((_pulse.value - 0.5) * 0.055) : ((_idle.value - 0.5) * 0.025);
         final glow = widget.active ? 14 + (_pulse.value * 22) : 0.0;
-        return Transform.scale(
-          scale: scale,
-          child: TweenAnimationBuilder<double>(
+        return Transform.translate(
+          offset: Offset(0, bob),
+          child: Transform.rotate(
+            angle: tilt,
+            child: Transform.scale(
+              scale: scale,
+              child: TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0, end: widget.falling ? 1 : 0),
-            duration: const Duration(milliseconds: 520),
+            duration: const Duration(milliseconds: 420),
             curve: Curves.easeInBack,
             builder: (context, fall, child) => Transform.translate(
               offset: Offset(76 * fall, 54 * fall),
@@ -101,7 +111,7 @@ class _AnimatedDuelTotemState extends State<AnimatedDuelTotem>
                 Positioned(
                   bottom: 25,
                   child: Transform.rotate(
-                    angle: widget.active ? (_spin.value * 0.035) : 0,
+                    angle: widget.active ? (0.035 + (_pulse.value * 0.025)) : (_idle.value - 0.5) * 0.012,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -180,6 +190,8 @@ class _AnimatedDuelTotemState extends State<AnimatedDuelTotem>
                 ),
               ],
             ),
+            ),
+              ),
             ),
           ),
         );
@@ -356,6 +368,108 @@ class _PenaltyCardFlightState extends State<PenaltyCardFlight>
             child: Transform.scale(scale: 1 - (0.12 * curved.value), child: child),
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+/// Staggered entrance for cards as they are revealed or arrive through realtime.
+class CardRevealEffect extends StatelessWidget {
+  const CardRevealEffect({
+    super.key,
+    required this.child,
+    this.index = 0,
+  });
+
+  final Widget child;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      key: key,
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: Duration(milliseconds: 420 + (index.clamp(0, 5) * 65)),
+      curve: Curves.easeOutBack,
+      builder: (context, value, child) => Opacity(
+        opacity: value.clamp(0, 1),
+        child: Transform.translate(
+          offset: Offset(0, 22 * (1 - value)),
+          child: Transform.scale(
+            scale: 0.94 + (0.06 * value),
+            alignment: Alignment.bottomCenter,
+            child: child,
+          ),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Short, bright impact pulse when a duel appears.
+class DuelStartEffect extends StatefulWidget {
+  const DuelStartEffect({super.key, required this.active});
+  final bool active;
+
+  @override
+  State<DuelStartEffect> createState() => _DuelStartEffectState();
+}
+
+class _DuelStartEffectState extends State<DuelStartEffect>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 760),
+  );
+
+  @override
+  void didUpdateWidget(covariant DuelStartEffect oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) _controller.forward(from: 0);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final t = Curves.easeOut.transform(_controller.value);
+          return Opacity(
+            opacity: (1 - t) * 0.8,
+            child: Transform.scale(
+              scale: 0.72 + (t * 0.8),
+              child: Container(
+                height: 8,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: const Color(0xFFB8F34A),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFB8F34A).withValues(alpha: 0.8 * (1 - t)),
+                      blurRadius: 28 * (1 - t),
+                      spreadRadius: 8 * (1 - t),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
