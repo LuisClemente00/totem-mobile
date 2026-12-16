@@ -91,11 +91,6 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
   Future<void> _refresh() async {
     try {
       final list = await service.getPlayers(widget.roomId);
-      final activeGameId = await service.getActiveGameForRoom(widget.roomId);
-      if (activeGameId != null) {
-        _openGame(activeGameId);
-        return;
-      }
       final uid = Supabase.instance.client.auth.currentUser?.id;
       final mine = list.where((player) => player['user_id'] == uid);
       if (!mounted) return;
@@ -104,6 +99,8 @@ class _LobbyScreenState extends State<LobbyScreen> with WidgetsBindingObserver {
         if (mine.isNotEmpty) ready = mine.first['is_ready'] == true;
         error = null;
       });
+      final activeGameId = await service.getActiveGameForRoom(widget.roomId);
+      if (activeGameId != null) _openGame(activeGameId);
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     }
