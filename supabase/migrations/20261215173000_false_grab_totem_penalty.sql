@@ -1,4 +1,7 @@
 -- False-grab penalty: a premature/non-eligible shake makes the player collect
+-- Extend the event enum before creating the RPC that writes this event.
+alter type public.game_event_type add value if not exists 'false_grab_penalty';
+
 -- every currently face-up, unconsumed card from the shared table pile.
 create or replace function private.submit_false_grab(p_game_id uuid)
 returns jsonb language plpgsql security definer set search_path = ''
@@ -21,11 +24,15 @@ begin
   end if;
   select coalesce(max(position), -1) + 1 into v_next_position
   from public.game_cards where game_id=p_game_id and owner_user_id=v_uid;
-  with pile as (
-    select id, row_number() over (order by revealed_at nulls last, position, id) - 1 as offset
+  with locked_pile as (
+    select id, revealed_at, position
     from public.game_cards
     where game_id=p_game_id and is_face_up=true and is_consumed=false
+    order by revealed_at nulls last, position, id
     for update
+  ), pile as (
+    select id, row_number() over (order by revealed_at nulls last, position, id) - 1 as offset
+    from locked_pile
   )
   update public.game_cards gc
   set owner_user_id=v_uid, position=v_next_position+pile.offset,
@@ -55,7 +62,7 @@ begin
 end;
 $$;
 create or replace function public.submit_false_grab(p_game_id uuid)
-returns jsonb language sql security invoker set search_path = ''
+returns jsonb language sql security definer set search_path = ''
 as $$ select private.submit_false_grab(p_game_id); $$;
 revoke all on function private.submit_false_grab(uuid) from public, anon, authenticated;
 grant execute on function private.submit_false_grab(uuid) to authenticated;
