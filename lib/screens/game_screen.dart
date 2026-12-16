@@ -76,7 +76,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   int _serverClockOffsetMicros = 0;
   int _estimatedRttMs = 0;
   Timer? _presenceTimer;
+  Timer? _refreshTimer;
   bool _connectionIssue = false;
+  bool _rebindingRealtime = false;
 
   static const symbolIcons = <String, IconData>{
     'comet': Icons.auto_awesome,
@@ -97,8 +99,29 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _effectsOn = audio.effectsEnabled;
     unawaited(audio.startMusic());
     _loadGame();
-    channel = game.watchGame(widget.gameId, _loadGame);
+    _bindRealtime();
     _presenceTimer = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(_touchPresence()));
+    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(_loadGame()));
+  }
+
+  void _bindRealtime() {
+    channel = game.watchGame(widget.gameId, _loadGame);
+  }
+
+  Future<void> _restoreConnection() async {
+    if (_rebindingRealtime || !mounted) return;
+    _rebindingRealtime = true;
+    try {
+      final old = channel;
+      channel = null;
+      if (old != null) await Supabase.instance.client.removeChannel(old);
+      if (!mounted) return;
+      _bindRealtime();
+      await _loadGame();
+      await _touchPresence();
+    } finally {
+      _rebindingRealtime = false;
+    }
   }
 
   bool get duelActive => gameState?['active_duel'] == true;
@@ -267,8 +290,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_loadGame());
-      unawaited(_touchPresence());
+      unawaited(_restoreConnection());
     }
   }
 
@@ -394,6 +416,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _presenceTimer?.cancel();
+    _refreshTimer?.cancel();
     unawaited(audio.stopMusic());
     detector.dispose();
     final current = channel;
