@@ -67,7 +67,9 @@ class GameService {
       player['is_eliminated'] = (remaining[id] ?? 0) == 0;
     }
     result.sort((a, b) {
-      final byStatus = (a['is_eliminated'] as bool).compareTo(b['is_eliminated'] as bool);
+      final aEliminated = a['is_eliminated'] as bool;
+      final bEliminated = b['is_eliminated'] as bool;
+      final byStatus = aEliminated == bEliminated ? 0 : (aEliminated ? 1 : -1);
       if (byStatus != 0) return byStatus;
       final byWins = (b['duel_wins'] as int).compareTo(a['duel_wins'] as int);
       return byWins != 0 ? byWins : (a['seat'] as int).compareTo(b['seat'] as int);
